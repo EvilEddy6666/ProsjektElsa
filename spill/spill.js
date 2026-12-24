@@ -75,8 +75,8 @@
   const vis = {}; // tilstanden som tegnes
   function plasser(s) { b = Fysikk.ny(); const q = Bane.punkt(s); b.x = q.x; b.z = q.z; b.yaw = Math.atan2(q.tx, q.tz); b.s = (s + Bane.LENGDE) % Bane.LENGDE; b.i = -1; Object.assign(F, { x: b.x, z: b.z, yaw: b.yaw }); }
   function tilbake() { const s = b.s; Poeng.bank(p, b); plasser(s); sistS = b.s; kamera.hopp(b); eff.nullstill(); fast = 0; }
-  function sett(t) { til = t; kropp.classList.toggle('imeny', t === 'meny'); kropp.classList.toggle('kjorer', t === 'kjor' || t === 'ned'); $('#pause').hidden = t !== 'pause'; $('#maal').hidden = t !== 'maal'; if (t !== 'kjor' && t !== 'ned') ned.clear(); }
-  function meny() { plasser(40); b.vx = Math.sin(b.yaw) * 14; b.vz = Math.cos(b.yaw) * 14; verden.nullstill(); eff.nullstill(); kamera.hopp(b); tegnForere(); $('#rop').className = ''; sett('meny'); lydKall('setIntensity', 0); }
+  function sett(t) { til = t; kropp.classList.toggle('imeny', t === 'meny'); kropp.classList.toggle('kjorer', t === 'kjor' || t === 'ned'); $('#pause').hidden = t !== 'pause'; $('#maal').hidden = t !== 'maal'; if (t !== 'kjor' && t !== 'ned') ned.clear(); if (t === 'meny' || t === 'maal') kropp.classList.remove('boost', 'tiner'); }
+  function meny() { plasser(40); b.vx = Math.sin(b.yaw) * 14; b.vz = Math.cos(b.yaw) * 14; verden.nullstill(); eff.nullstill(); kamera.hopp(b); tegnForere(); maalMeny(); $('#rop').className = ''; sett('meny'); lydKall('setIntensity', 0); }
   function start() { lydStart(); document.activeElement?.blur(); L.modus === 'fri' && (nedT = 0); plasser(0); p = Poeng.ny(); tid = kjort = 0; sistS = 0; akk = 0; opptak = []; opT = 0; jubel = 0; verden.nullstill(); eff.nullstill(); kamera.hopp(b); nedT = 3.2; nedN = -1; kropp.style.setProperty('--for', FORERE[L.forer].farge); $('#rop').className = ''; hudNull(); sett('ned'); lagre.sett(L); }
   function pause(på) { if (på) { sett('pause'); lydKall('update', { rpm: 0, throttle: 0, slip: 0, speed: 0 }); lydKall('setMuted', true); trykk('#lydvalg', L.lyd); } else { sett('kjor'); lydKall('setMuted', L.lyd === 'av'); } }
   function ferdig() {
@@ -90,9 +90,15 @@
   function ramme(t) { const n = opptak.length / FELT.length | 0, f = Math.min(n - 1.001, Math.max(0, t * 30)), i = f | 0, k = f - i, o = {}; FELT.forEach((q, j) => { const u = opptak[i * FELT.length + j], v = opptak[(i + 1) * FELT.length + j]; o[q] = q === 's' || q === 'treff' ? u : u + (v - u) * k; }); return o; }
 
   // --- HUD ---
-  const el = { tid: $('#tid b'), lys: $('#lys b'), sum: $('#poeng b'), fart: $('#fart b'), dr: $('#drift'), dv: $('#drift b'), dk: $('#drift i'), f1: $('#drift .fyll'), f2: $('#drift .fyll2'), rop: $('#rop'), tel: $('#teller') }, sk = {};
+  const el = { tid: $('#tid b'), lys: $('#lys b'), sum: $('#poeng b'), enhet: $('#poeng span'), fart: $('#fart b'), dr: $('#drift'), dv: $('#drift b'), dk: $('#drift i'), f1: $('#drift .fyll'), f2: $('#drift .fyll2'), rop: $('#rop'), tel: $('#teller') }, sk = {};
   const skriv = (k, v) => { if (sk[k] !== v) { sk[k] = v; el[k].textContent = v; } }; let visSum = 0;
-  function hudNull() { visSum = 0; skriv('sum', '0'); skriv('tid', '0:00,0'); el.dr.classList.remove('paa'); hudLys(); }
+  // Frostrammen tegnes på nytt når skjermen skifter form, og tiner det siste sekundet.
+  const frost = $('#frost'); let fForm = '';
+  function visBoost() {
+    const paa = p.boost > 0 && (til === 'kjor' || til === 'pause'); if (paa && fForm !== innerWidth + 'x' + innerHeight) { fForm = innerWidth + 'x' + innerHeight; frost.replaceChildren(Snomann.frost(innerWidth, innerHeight)); }
+    kropp.classList.toggle('boost', paa); kropp.classList.toggle('boostrop', paa && p.boost > Snomann.TID - 1.4); kropp.classList.toggle('tiner', paa && p.boost < 2.2); skriv('enhet', paa ? `${Snomann.GANGER}× poeng i ${Math.ceil(p.boost)} s` : 'poeng');
+  }
+  function hudNull() { visBoost(); visSum = 0; skriv('sum', '0'); skriv('tid', '0:00,0'); el.dr.classList.remove('paa'); hudLys(); }
   function hudLys() { skriv('lys', String(verden.lysglimt.filter(l => l.tatt).length)); }
   // «+1 000» spretter opp der Lysglimtet ble tatt, og flyr til telleren øverst.
   const pop = [0, 1, 2, 3].map(() => { const e = document.createElement('b'); $('#glimt').append(e); return e; }), pv = new THREE.Vector3(); let popN = 0;
@@ -115,9 +121,10 @@
       settLys(L.lys); baneTekst(); musikk(); meny(); ren.compile(scene, kam); kropp.classList.remove('laster');
     }, 60);
   }
-  function tegnKart() { kg.clearRect(0, 0, 260, 200); kg.lineJoin = 'round'; kg.strokeStyle = '#0b1a3066'; kg.lineWidth = 13; kg.stroke(sti); kg.strokeStyle = '#F5F6F3'; kg.lineWidth = 7; kg.stroke(sti); kg.fillStyle = '#F9A800'; for (const l of verden.lysglimt) if (!l.tatt) { const [x, y] = kb(l); kg.beginPath(); kg.arc(x, y, 3.4, 0, 7); kg.fill(); } const [x, y] = kb(b); kg.beginPath(); kg.arc(x, y, 9, 0, 7); kg.fillStyle = FORERE[L.forer].farge; kg.fill(); kg.lineWidth = 3.5; kg.strokeStyle = '#fff'; kg.stroke(); }
+  function tegnKart() { kg.clearRect(0, 0, 260, 200); kg.lineJoin = 'round'; kg.strokeStyle = '#0b1a3066'; kg.lineWidth = 13; kg.stroke(sti); kg.strokeStyle = '#F5F6F3'; kg.lineWidth = 7; kg.stroke(sti); kg.fillStyle = '#F9A800'; for (const l of verden.lysglimt) if (!l.tatt) { const [x, y] = kb(l); kg.beginPath(); kg.arc(x, y, 3.4, 0, 7); kg.fill(); } if (!verden.snomann.tatt) { const [x, y] = kb(verden.snomann); kg.beginPath(); kg.arc(x, y, 7, 0, 7); kg.fillStyle = '#8fd0ff'; kg.fill(); kg.lineWidth = 3; kg.strokeStyle = '#0b1a30'; kg.stroke(); } const [x, y] = kb(b); kg.beginPath(); kg.arc(x, y, 9, 0, 7); kg.fillStyle = FORERE[L.forer].farge; kg.fill(); kg.lineWidth = 3.5; kg.strokeStyle = '#fff'; kg.stroke(); }
   function hendelser() { for (const h of p.hendelser) { if (h.type === 'bank' && h.o) rop(h.o, '+' + tall(h.v)); else if (h.type === 'tapt') rop('Snøkant', `mistet ${tall(h.v)}`, 0, 1); if (h.type === 'krasj') { kamera.ryst(Math.min(.5, h.v * .05)); lydKall('event', 'krasj', Math.min(1, h.v / 12)); try { navigator.vibrate?.(40); } catch { } } if (h.type === 'kombo') { el.dk.animate?.([{ transform: 'scale(1.7)' }, { transform: 'none' }], 250); lydKall('event', 'kombo', h.v / 5); } } p.hendelser.length = 0; }
   function hud(dt) {
+    visBoost();
     skriv('tid', klokke(tid)); visSum += (p.sum - visSum) * Math.min(1, dt * 9); skriv('sum', tall(p.sum - visSum < 6 ? p.sum : Math.round(visSum / 10) * 10)); skriv('fart', String(Math.round(b.fart * 3.6)));
     const paa = p.bank > 60; el.dr.classList.toggle('paa', paa); if (paa) { skriv('dv', tall(Math.round(p.bank / 10) * 10)); skriv('dk', p.kombo > 1 ? `× ${p.kombo}` : Math.round(Math.abs(b.vinkel * 57.3)) + '°'); const g = Math.min(100, Math.abs(b.vinkel) * 57.3 / .7); (b.vinkel < 0 ? el.f1 : el.f2).style.strokeDasharray = `${g} 200`; (b.vinkel < 0 ? el.f2 : el.f1).style.strokeDasharray = '0 200'; }
   }
@@ -127,7 +134,10 @@
   function steg() {
     F.x = b.x; F.z = b.z; F.yaw = b.yaw; Fysikk.steg(b, inn, DT, Bane); Poeng.steg(p, b, DT); treffMaks = Math.max(treffMaks, b.treff);
     let ds = b.s - sistS; if (ds > Bane.LENGDE / 2) ds -= Bane.LENGDE; if (ds < -Bane.LENGDE / 2) ds += Bane.LENGDE; if (Math.abs(ds) < 60) kjort += ds; sistS = b.s; tid += DT;
-    for (const l of verden.lysglimt) if (!l.tatt && (l.x - b.x) ** 2 + (l.z - b.z) ** 2 < 8.4) { l.tatt = true; p.sum += 1000; eff.glimt(l.x, l.z, b.vx, b.vz); visGlimt(l, 1000); lydKall('event', 'lysglimt', 1); hudLys(); if (p.tid > 0) p.tid += .7; }
+    for (const l of verden.lysglimt) if (!l.tatt && (l.x - b.x) ** 2 + (l.z - b.z) ** 2 < 8.4) { l.tatt = true; const v = p.boost > 0 ? 1000 * Snomann.GANGER : 1000; p.sum += v; eff.glimt(l.x, l.z, b.vx, b.vz); visGlimt(l, v); lydKall('event', 'lysglimt', 1); hudLys(); if (p.tid > 0) p.tid += .7; }
+    const sm = verden.snomann, tr = sm.sjekk(b, DT);
+    if (tr === 'bak') { sm.smell(b.vx, b.vz); eff.sno(sm.x, sm.z, b.vx, b.vz); p.boost = Snomann.TID; rop(`${Snomann.GANGER}× poeng!`, `i ${Snomann.TID} sekunder`); lydKall('event', 'boost', 1); kamera.ryst(.18); try { navigator.vibrate?.(60); } catch { } }
+    else if (tr === 'feil') rop('Bruk rumpa!', 'Ta snømannen med hekken i en sladd', 0, 1);
     opT += DT; if (opT >= 1 / 30 - 1e-6 && opptak.length < 30 * 420 * FELT.length) { opT -= 1 / 30; const tr = b.treff; b.treff = treffMaks; for (const f of FELT) opptak.push(b[f]); b.treff = tr; treffMaks = 0; }
     const q = Math.sin(b.yaw) * Math.sin(Math.atan2(b.vx, b.vz)); feilvei = ds < -.02 && b.fart > 5 ? feilvei + DT : 0; if (feilvei > 1.6) { feilvei = -3; rop('Feil vei', beroring ? '' : 'R setter deg tilbake', 0, 1); }
     fast = b.fart < .8 && inn.gass > .5 && b.ute ? fast + DT : 0; if (fast > 1.6) tilbake();
@@ -143,7 +153,7 @@
       const k = akk / DT, m = (u, w) => u + (w - u) * k; v = Object.assign(vis, b, { x: m(F.x, b.x), z: m(F.z, b.z), yaw: m(F.yaw, b.yaw) }); v.treff = treffMaks > treffVis ? treffMaks : 0; treffVis = treffMaks; hendelser(); hud(dt); if (++kort % 3 === 0) tegnKart();
     } else if (til === 'ned') { if (++kort % 6 === 0) tegnKart(); }
     else if (til === 'meny') { akk += dt; while (akk >= DT) { if (!(robT++ % 4)) Object.assign(rob, Fysikk.robot(b, Bane, 1.3)); Fysikk.steg(b, rob, DT, Bane); akk -= DT; } }
-    else if (til === 'maal') { repT += dt; const slutt = opptak.length / FELT.length / 30; if (repT > slutt - .1) { repT = 0; verden.nullstill(); eff.nullstill(); } v = Object.assign(vis, ramme(repT)); for (const l of verden.lysglimt) if (!l.tatt && (l.x - v.x) ** 2 + (l.z - v.z) ** 2 < 12) { l.tatt = true; eff.glimt(l.x, l.z, v.vx, v.vz); } }
+    else if (til === 'maal') { repT += dt; const slutt = opptak.length / FELT.length / 30; if (repT > slutt - .1) { repT = 0; verden.nullstill(); eff.nullstill(); } v = Object.assign(vis, ramme(repT)); for (const l of verden.lysglimt) if (!l.tatt && (l.x - v.x) ** 2 + (l.z - v.z) ** 2 < 12) { l.tatt = true; eff.glimt(l.x, l.z, v.vx, v.vz); } const sm = verden.snomann; if (sm.sjekk(v, dt) === 'bak') { sm.smell(v.vx, v.vz); eff.sno(sm.x, sm.z, v.vx, v.vz); } }
     if (til !== 'pause') { bil.sett(v, dt); if (dt) eff.bil(v, dt); jubel = Math.max(0, jubel - dt); verden.oppdater(T, dt, v, kam, jubel > 0 || Math.hypot(v.x - Bane.P[4].x, v.z - Bane.P[4].z) < 70, H); eff.oppdater(dt, T, kam, H);
       if (til === 'meny' || til === 'maal') kamera.film(v, dt, til === 'meny'); else kamera.kjor(v, dt, til === 'ned' ? 0 : L.kam);
       if (til !== 'meny') { lydKall('update', { rpm: v.rpm, throttle: v.gass, slip: v.slip, speed: Math.min(1, v.fart / 38) }); if (til === 'kjor') lydKall('setIntensity', p.bank > 60 ? Math.min(1, .3 + p.kombo * .14) : .15); } else lydKall('update', { rpm: .1, throttle: 0, slip: 0, speed: 0 }); }
@@ -151,7 +161,8 @@
   }
   const rob = { styr: 0, gass: 0, brems: 0, hb: false };
   // I menyen dekker panelet venstre side: flytt bildet så bilen står i det åpne feltet.
-  function skjov() { const w = innerWidth, h = innerHeight; if (til === 'meny') { if (w > h) kam.setViewOffset(w, h, -Math.min(560, w) * .42, 0, w, h); else kam.setViewOffset(w, h, 0, h * .3, w, h); } else if (til === 'maal') kam.setViewOffset(w, h, 0, h * .12, w, h); else if (kam.view?.enabled) kam.clearViewOffset(); }
+  let menyH = 0; const maalMeny = () => { menyH = $('#meny').offsetHeight; }; addEventListener('resize', maalMeny); document.fonts?.ready.then(maalMeny);
+  function skjov() { const w = innerWidth, h = innerHeight; if (til === 'meny') { if (w > h) kam.setViewOffset(w, h, -Math.min(560, w) * .42, 0, w, h); else kam.setViewOffset(w, h, 0, menyH / 2, w, h); } else if (til === 'maal') kam.setViewOffset(w, h, 0, h * .12, w, h); else if (kam.view?.enabled) kam.clearViewOffset(); }
   let sistT = 0;
   function lokke(t) {
     requestAnimationFrame(lokke); const dt = Math.min(.05, (t - sistT) / 1000 || .016); sistT = t; bilde(dt); ren.render(scene, kam);
@@ -161,7 +172,7 @@
   // --- meny ---
   const trykk = (q, v) => $$(q + ' button').forEach(k => k.setAttribute('aria-pressed', k.dataset.v === v));
   function tegnForere() { $('#forere').innerHTML = Object.entries(FORERE).map(([k, f]) => `<button data-f="${k}" aria-pressed="${L.forer === k}"><img src="${f.bilde}" alt="Startnummer ${f.nr}"><span class="navn">${f.navn}</span><small>${L.rekord[rk(k)] ? 'Rekord ' + tall(L.rekord[rk(k)]) : 'Ingen rekord ennå'}</small></button>`).join(''); }
-  $('#logo').src = GRAFIKK.logo;
+  $('#logo').src = $('#logoTopp').src = GRAFIKK.logo;
   $('#forere').addEventListener('click', e => { const k = e.target.closest('[data-f]'); if (k) { L.forer = k.dataset.f; $$('#forere button').forEach(q => q.setAttribute('aria-pressed', q.dataset.f === L.forer)); lagre.sett(L); } });
   $('#modus').addEventListener('click', e => { if (e.target.dataset.v) { trykk('#modus', L.modus = e.target.dataset.v); lagre.sett(L); } });
   $('#lysvalg').addEventListener('click', e => { if (e.target.dataset.v) { settLys(e.target.dataset.v); trykk('#lysvalg', L.lys); lagre.sett(L); } });

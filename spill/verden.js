@@ -167,6 +167,8 @@ const Verden = (() => {
 
     const pynt = jul ? Jul.pynt({ scene, kval, hoyde, rnd, granGeo, svinger }) : null;
 
+    const snomann = Snomann.lag(scene); snomann.nullstill();
+
     const pm = new THREE.PMREMGenerator(renderer);
     function settLys(navn) {
       const L = LYS[navn], el = L.hoyde; sol.color.set(L.sol); sol.intensity = L.solS; hemi.color.set(L.him); hemi.groundColor.set(L.bak); hemi.intensity = L.himS;
@@ -178,9 +180,9 @@ const Verden = (() => {
       if (scene.environment) scene.environment.dispose(); scene.environment = pm.fromScene(s2, .02, 1, 3000).texture; scene.environmentIntensity = navn === 'natt' ? .8 : .55; api.lys = navn; pynt?.natt(navn === 'natt');
     }
     const api = {
-      sol, himmel, lampe, lysglimt: lys, stjerne: sT, antall, hoyde, avst, settLys, folk, lys: '',
+      sol, himmel, lampe, lysglimt: lys, snomann, stjerne: sT, antall, hoyde, avst, settLys, folk, lys: '',
       oppdater(t, dt, fokus, kam, jubel, hoy) {
-        pynt?.oppdater(t, dt, hoy);
+        pynt?.oppdater(t, dt, hoy); snomann.oppdater(t, dt);
         himmel.m.position.copy(kam.position); himmel.u.tid.value = t; scene.userData.fjell.forEach(m => { m.position.x = kam.position.x * .6; m.position.z = kam.position.z * .6; });
         const d = sol.userData.dir, st = 96 / sol.shadow.mapSize.x; const fx = Math.round(fokus.x / st) * st, fz = Math.round(fokus.z / st) * st; sol.target.position.set(fx, 0, fz); sol.position.set(fx + d.x * 120, d.y * 120, fz + d.z * 120);
         lys.forEach((l, i) => { if (l.tatt) { if (l.m.visible) { l.m.scale.addScalar(dt * 14); l.m.material.opacity -= dt * 3.2; if (l.m.material.opacity <= 0) l.m.visible = false; } } else { l.m.position.y = 1.15 + Math.sin(t * 2.2 + i) * .13; l.m.material.rotation = Math.sin(t * .9 + i) * .3; } });
@@ -188,7 +190,7 @@ const Verden = (() => {
       },
       // frigjør skjermminnet når man bytter bane. Bilen og effektene er flyttet ut først.
       fjern() { const sett = new Set(); scene.traverse(o => { if (o.geometry) sett.add(o.geometry); for (const m of [].concat(o.material || [])) { sett.add(m); for (const k in m) if (m[k]?.isTexture) sett.add(m[k]); } if (o.isInstancedMesh) o.dispose(); }); sett.forEach(q => q.dispose()); scene.environment?.dispose(); sol.shadow.map?.dispose(); pm.dispose(); },
-      nullstill() { lys.forEach(l => { l.tatt = false; l.m.visible = true; l.m.material.opacity = 1; l.m.scale.setScalar(2.3); }); }
+      nullstill() { snomann.nullstill(); lys.forEach(l => { l.tatt = false; l.m.visible = true; l.m.material.opacity = 1; l.m.scale.setScalar(2.3); }); }
     };
     return api;
   }

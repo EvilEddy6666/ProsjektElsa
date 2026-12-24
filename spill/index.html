@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Elsa på isen</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="fonter.css?v=0.4">
-<link rel="stylesheet" href="stil.css?v=0.4">
+<link rel="stylesheet" href="fonter.css?v=0.5">
+<link rel="stylesheet" href="stil.css?v=0.5">
 </head>
 <body class="laster">
 <canvas id="lerret" aria-label="Spillet"></canvas>
 
+<div id="frost"></div>
 <div id="hud" aria-live="off">
   <div id="tid"><b>0:00,0</b></div>
   <div id="lys"><img alt=""><b>0</b><span></span></div>
@@ -29,6 +30,7 @@
   <button id="mHb">Håndbrekk</button><button id="mBr">Brems</button><button id="mGa">Gass</button>
 </div>
 
+<img id="logoTopp" alt="Prosjekt Elsa">
 <main id="meny">
   <img id="logo" alt="Prosjekt Elsa">
   <p id="ingress">Legg henne bredt på isen, hold sleppet og samle alle Lysglimtene.</p>
@@ -50,18 +52,19 @@
 <div id="feil" hidden></div>
 <div id="lasteskjerm"><b>Isen legger seg …</b></div>
 
-<script src="vendor/three.min.js?v=0.4"></script>
-<script src="grafikk.js?v=0.4"></script>
-<script src="bane-data.js?v=0.4"></script>
-<script src="bane.js?v=0.4"></script>
-<script src="fysikk.js?v=0.4"></script>
-<script src="poeng.js?v=0.4"></script>
-<script src="bil.js?v=0.4"></script>
-<script src="jul.js?v=0.4"></script>
-<script src="verden.js?v=0.4"></script>
-<script src="effekter.js?v=0.4"></script>
-<script src="kamera.js?v=0.4"></script>
-<script src="lyd.js?v=0.4"></script>
-<script src="spill.js?v=0.4"></script>
+<script src="vendor/three.min.js?v=0.5"></script>
+<script src="grafikk.js?v=0.5"></script>
+<script src="bane-data.js?v=0.5"></script>
+<script src="bane.js?v=0.5"></script>
+<script src="fysikk.js?v=0.5"></script>
+<script src="poeng.js?v=0.5"></script>
+<script src="bil.js?v=0.5"></script>
+<script src="jul.js?v=0.5"></script>
+<script src="snomann.js?v=0.5"></script>
+<script src="verden.js?v=0.5"></script>
+<script src="effekter.js?v=0.5"></script>
+<script src="kamera.js?v=0.5"></script>
+<script src="lyd.js?v=0.5"></script>
+<script src="spill.js?v=0.5"></script>
 </body>
 </html>

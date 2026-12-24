@@ -19,7 +19,7 @@ const Kamera = (() => {
       film(b, dt, meny) {
         klTid -= dt; const d = kl && kl.p ? Math.hypot(kl.p.x - b.x, kl.p.z - b.z) : 0;
         if (!kl || klTid <= 0 || (kl.type === 'side' && d > 75)) {
-          const typer = meny ? ['side', 'sving', 'lav', 'side', 'drone'] : ['side', 'lav', 'side', 'drone', 'hjul', 'side', 'sving', 'panser']; const type = typer[nr++ % typer.length]; klTid = type === 'side' ? 6 : 4.2; kl = { type, t: 0, s: nr % 2 ? 1 : -1 };
+          const typer = meny && kam.aspect < 1 ? ['sving', 'drone', 'lav', 'sving'] : meny ? ['side', 'sving', 'lav', 'side', 'drone'] : ['side', 'lav', 'side', 'drone', 'hjul', 'side', 'sving', 'panser']; const type = typer[nr++ % typer.length]; klTid = type === 'side' ? 6 : 4.2; kl = { type, t: 0, s: nr % 2 ? 1 : -1 };
           if (type === 'side') { const q = Bane.punkt(b.s + Math.max(24, b.fart * 2)), ut = Math.abs(q.k) > .006 ? -Math.sign(q.k) : kl.s; const v = Bane.punkt(b.s + Math.max(24, b.fart * 2), ut * (Bane.HALV + 2.6)); kl.p = { x: v.x, y: 1.5 + (nr % 3) * .9, z: v.z }; }
           se.set(b.x, .7, b.z);
         }

@@ -106,5 +106,5 @@ const Jul = (() => {
       }
     };
   }
-  return { pynt, stang };
+  return { pynt, stang, samle };
 })();

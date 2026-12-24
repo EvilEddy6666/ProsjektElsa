@@ -73,6 +73,7 @@ const Effekter = (() => {
         const q = smell[smN++ % smell.length]; q.t = 0; q.g.visible = true; q.g.position.set(x, 0, z); q.vx = vx * .8; q.vz = vz * .8; q.blaff.position.y = 1.2;
         for (const b of q.biter) { const a = R() * 6.3, f = 2.5 + R() * 4; b.position.set(0, 1.1, 0); b.userData.v.set(Math.cos(a) * f, 2 + R() * 4, Math.sin(a) * f); b.userData.st = .35 + R() * .5; }
         for (let k = 0; k < 26; k++) { const a = R() * 6.3; skyt(x, 1.1, z, vx * .7 + Math.cos(a) * 4 * R(), 1 + R() * 4, vz * .7 + Math.sin(a) * 4 * R(), .06 + R() * .12, .5 + R() * .6, 1, 1); } },
+      sno(x, z, vx, vz) { for (let k = 0; k < [90, 170, 260][kval]; k++) { const a = R() * 6.3, f = R() * 6, klump = R() < .55; skyt(x + (R() - .5), .3 + R() * 2, z + (R() - .5), vx * R() * .8 + Math.cos(a) * f, 1 + R() * 7, vz * R() * .8 + Math.sin(a) * f, klump ? .08 + R() * .2 : .8 + R() * 1.4, .8 + R() * 1.1, klump ? 1 : .6, klump ? 1 : 0); } },
       oppdater(dt, t, kam, hoy) {
         smellSteg(dt);
         u.hoy.value = hoy; fu.kam.value.copy(kam.position); fu.tid.value = t;

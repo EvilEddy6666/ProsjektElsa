@@ -70,7 +70,7 @@ function makeTexture(ctx, studs) {
 // attack and release. Cache the generated waveform, never a used source.
 const durations = new Map([
   ['lysglimt', 0.56], ['krasj', 0.48], ['kombo', 0.20],
-  ['nedtelling', 0.13], ['start', 0.32], ['maal', 0.68]
+  ['nedtelling', 0.13], ['start', 0.32], ['maal', 0.68], ['boost', 1.1]
 ]);
 
 function makeEffect(ctx, name) {
@@ -105,6 +105,12 @@ function makeEffect(ctx, name) {
       case 'kombo':
         value = 0.29 * Math.sin(tau * t * (470 + 870 * x)) * (1 - x * x);
         break;
+      case 'boost': { // snøsmell og fem stigende istoner
+        low += slow * (2 * Math.random() - 1 - low);
+        value = 1.6 * low * Math.exp(-11 * t);
+        for (let n = 0; n < 5; n++) { const u = t - 0.09 * n; if (u > 0) value += 0.17 * Math.exp(-6 * u) * Math.sin(tau * 784 * [1, 1.26, 1.5, 2, 2.52][n] * u); }
+        break;
+      }
       case 'nedtelling':
         value = 0.29 * Math.sin(tau * 825 * t) * Math.exp(-7 * t);
         break;
