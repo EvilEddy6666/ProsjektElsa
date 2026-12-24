@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Idéer til merch – Prosjekt Elsa</title>
+<style>
+@font-face{font-family:Barlow;src:url(../fonts/Barlow-Regular.ttf);font-weight:400}
+@font-face{font-family:Barlow;src:url(../fonts/Barlow-SemiBold.ttf);font-weight:600}
+@font-face{font-family:BC;src:url(../fonts/BarlowCondensed-Bold.ttf);font-weight:700}
+@font-face{font-family:BC;src:url(../fonts/BarlowCondensed-Black.ttf);font-weight:900}
+:root{color-scheme:light;--g:#844C82;--au:#A7C7E1;--b:#3B83BD;--y:#F9A800;--iv:#F5F6F3;--k:#0B0B0B;--gr:#5A5F61;--ln:#dfe3e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:400 17px/1.55 Barlow,system-ui,sans-serif;background:var(--iv);color:var(--k);overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 24px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+nav{background:var(--g);border-bottom:3px solid var(--au);position:sticky;top:0;z-index:5}
+nav .w{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
+nav img{width:124px;display:block}
+nav div div{display:flex;align-items:center;gap:20px}
+nav a.home{color:#fff;font-weight:600;text-decoration:none}
+h1,h2,h3{font-family:BC,sans-serif;font-weight:900;text-transform:uppercase;margin:0}
+h1{font-size:clamp(48px,8vw,96px);line-height:.95;margin-bottom:14px}
+h2{font-size:clamp(30px,3.6vw,42px);line-height:1.05}
+h3{font-size:25px;line-height:1}
+.hero{position:relative;background:#171217;color:#fff}
+.hero img{display:block;width:100%;height:min(66vh,680px);object-fit:cover;object-position:50% 30%}
+.hero .t{position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,rgba(20,12,22,.78) 72%)}
+.hero .t .w{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-end}
+.hero .t .w>div{width:min(430px,40%)}
+.hero p{margin:0;font-size:20px;max-width:44ch}
+.fil{display:flex;flex-wrap:wrap;gap:8px;padding:28px 0 4px}
+.fil button,.st button,.bi button{min-height:44px;border:1px solid #b9c0c6;background:#fff;border-radius:4px;font-weight:600}
+.fil button{padding:0 18px}
+.fil [aria-pressed=true],.st [aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+section.kat{padding:30px 0 14px}
+.kat h2{margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.vare{background:#fff;border:1px solid var(--ln);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.bi{position:relative;aspect-ratio:4/3.4;background:linear-gradient(#e3ebf2,#cfdeea)}
+.bi img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;padding:22px}
+.bi.fo img{object-fit:cover;padding:0}
+.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.n1{grid-template-columns:1fr}
+.n1 .vare{flex-direction:row}.n1 .bi{flex:0 0 60%;aspect-ratio:16/9}.n1 .tx{justify-content:center}.n1 .bn{margin-top:8px}
+.bi button{position:absolute;right:10px;bottom:10px;padding:0 14px;font-size:15px}
+.tx{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.tx p{margin:0;color:#2b2f31}
+.st{display:flex;flex-wrap:wrap;gap:6px}
+.st button{min-width:44px;padding:0 8px;font-size:15px}
+.note{font-size:15px;color:var(--gr);margin:22px 0 48px;max-width:70ch}
+footer{background:var(--g);color:#f1e6f0;font-size:15px;padding:44px 0}
+footer .w{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
+footer img{width:220px}footer p{margin:0}
+.hero .t{position:static;background:none}.hero .t .w{align-items:flex-start;padding-block:28px 32px}.hero .t .w>div{width:100%}
+@media(max-width:1100px){.grid:not(.n1){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero .t{position:static;background:none}.hero .t .w{align-items:flex-start;padding-block:26px 30px}.hero .t .w>div{width:100%}.hero img{height:auto;aspect-ratio:4/3;object-position:36% 60%}}
+@media(max-width:620px){.grid:not(.n1){grid-template-columns:1fr}.n1 .vare{flex-direction:column}.n1 .bi{flex:none;aspect-ratio:4/3.4}.w{padding:0 16px}nav div div{gap:14px}nav img{width:104px}}
+</style>
+</head>
+<body>
+<nav><div class="w"><a href="../"><img src="../img/logo/logo-hvit.svg" alt="Prosjekt Elsa"></a><div><a class="home" href="../">Til forsiden</a></div></div></nav>
+<div class="hero"><img src="img/r2_v_folk.webp" alt="Blå og lilla hettegenser med ELSA på ryggen, foran en islagt bane">
+ <div class="t"><div class="w"><div><h1>Merch</h1><p>Dette er idéer til merch, og ingenting er til salgs ennå. Vi leter etter en partner som kan lage og levere varene.</p></div></div></div></div>
+<main class="w">
+ <div class="fil" id="fil" role="group" aria-label="Vis varer"></div>
+ <div id="varer"></div>
+ <p class="note">Bildene er skisser. De ferdige varene kan se annerledes ut.</p>
+</main>
+<footer><div class="w"><img src="../img/logo/logo-hvit.svg" alt="Prosjekt Elsa"><p>Prosjekt Elsa – ideell forening, Bærum.<br>Org.nr. 938 948 542. Alt overskudd til Superselma.</p></div></footer>
+<script>
+{
+const VOKSEN=['S','M','L','XL','XXL'],TS=['Barn','S','M','L','XL','XXL'];
+const F4=f=>[['Hvit, lilla logo','hvit'],['Hvit, blå logo','hvit2'],['Blå','bla'],['Lilla','lilla']].map(([n,c])=>[n,['r2_'+f+'_'+c+'.webp']]);
+const P=[
+ {id:'t-elsa',k:'T-skjorter',n:'ELSA',t:'Logoen på brystet.',c:F4('tee_enkel'),d:2,s:TS},
+ {id:'t-nr',k:'T-skjorter',n:'Stort nummer',t:'Startnummeret over hele brystet, og ELSA på ryggen.',c:[['Hvit, 26 og 28',['r2_nummer_hvit.webp','r2_nummer_bak_hvit.webp']],['Blå, 28',['r2_nummer_bla.webp','r2_nummer_bak_bla.webp']],['Lilla, 26',['r2_nummer_lilla.webp','r2_nummer_bak_lilla.webp']]],d:2,s:TS},
+ {id:'h-elsa',k:'Hettegensere',n:'ELSA',t:'Logoen på brystet, under snorene.',c:F4('hood_enkel'),d:3,s:VOKSEN},
+ {id:'h-kr',k:'Hettegensere',n:'Snøkrystaller',t:'Store krystaller som går ut over kantene, foran og bak.',c:[['Hvit','hvit'],['Blå','bla'],['Lilla','lilla']].map(([n,f])=>[n,['r2_krystall_bak_'+f+'.webp','r2_krystall_foran_'+f+'.webp']]),d:1,s:VOKSEN},
+ {id:'lue',k:'Tilbehør',n:'Lue',t:'Ribbestrikket, med brodert logo på brettet.',c:F4('lue'),d:3},
+ {id:'hals',k:'Tilbehør',n:'Hals',t:'Blå, med snøkrystallene fra bilen.',b:['hals_bla.webp']},
+ {id:'kopp',k:'Tilbehør',n:'Emaljekopp',t:'Til kaffen ved isbanen.',b:['kopp.webp']},
+ {id:'ark',k:'Klistremerker',n:'Klistremerkeark',t:'A5-ark med 14 merker.',b:['klistremerkeark.webp']},
+ {id:'skrape',k:'3D-print',n:'Isskrape',t:'Får plass i jakkelomma, 12 cm lang.',b:['3d_skrape.jpg'],f:1},
+ {id:'ring-k',k:'3D-print',n:'Nøkkelring, krystall',t:'Snøkrystall på knapt 5 cm.',b:['3d_krystallring.jpg'],f:1},
+ {id:'ring-s',k:'3D-print',n:'Nøkkelring, skilt',t:'Bilskiltet til Elsa i miniatyr, 7 cm.',b:['3d_skiltring.jpg'],f:1},
+ {id:'pynt',k:'3D-print',n:'Krystaller til å henge opp',t:'Tre stykker på 8 cm, til vinduet eller treet.',b:['3d_pynt.jpg'],f:1},
+ {id:'lykt',k:'3D-print',n:'Lyslykt',t:'Krystaller i veggene. Bare til LED-telys.',b:['3d_lykt.jpg'],f:1}
+];
+const $=i=>document.getElementById(i),bi=(p,v)=>p.c?(p.c.find(c=>v?v.includes(c[0]):0)||p.c[p.d])[1]:p.b;
+const katter=[...new Set(P.map(p=>p.k))];
+let vis='Alt';
+const valg=(p,a,navn)=>a?`<div class="st" role="group" aria-label="${navn}">${a.map((x,i)=>`<button data-x="${x}" aria-pressed="${i===Math.min(a.length-1,a.length>2?2:0)}">${x}</button>`).join('')}</div>`:'';
+const farger=p=>p.c?`<div class="st" role="group" aria-label="Farge">${p.c.map((c,i)=>`<button data-x="${c[0]}" data-f aria-pressed="${i===p.d}">${c[0]}</button>`).join('')}</div>`:'';
+$('varer').innerHTML=katter.map(k=>`<section class="kat" data-k="${k}"><h2>${k}</h2><div class="grid n${P.filter(p=>p.k===k).length}">${P.filter(p=>p.k===k).map(p=>`<article class="vare" data-id="${p.id}"><div class="bi${p.f?' fo':''}"><img src="img/${bi(p)[0]}" alt="${p.n}, skisse" loading="lazy">${bi(p)[1]?`<button class="snu">Snu</button>`:''}</div><div class="tx"><h3>${p.n}</h3><p>${p.t}</p>${farger(p)}${valg(p,p.v,'Nummer')}${valg(p,p.s,'Størrelse')}</div></article>`).join('')}</div></section>`).join('');
+const filter=()=>{$('fil').innerHTML=['Alt',...katter].map(k=>`<button aria-pressed="${k===vis}">${k}</button>`).join('');document.querySelectorAll('.kat').forEach(s=>s.hidden=vis!=='Alt'&&s.dataset.k!==vis)};
+$('fil').onclick=e=>{const b=e.target.closest('button');if(b){vis=b.textContent;filter();[...$('fil').children].find(x=>x.textContent===vis).focus()}};
+$('varer').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const c=b.closest('.vare'),p=P.find(p=>p.id===c.dataset.id);
+ const i=c.querySelector('img'),valgt=()=>[...c.querySelectorAll('.st [aria-pressed=true]')].map(x=>x.dataset.x);
+ if(b.dataset.x){[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));if('f' in b.dataset)i.src='img/'+bi(p,valgt())[0]}
+ else if(b.className==='snu'){const b2=bi(p,valgt());i.src='img/'+b2[i.src.endsWith(b2[0])?1:0]}
+};
+filter();
+}
+</script>
+</body>
+</html>
