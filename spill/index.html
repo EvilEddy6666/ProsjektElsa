@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Elsa på isen</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="fonter.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="laster">
+<canvas id="lerret" aria-label="Spillet"></canvas>
+
+<div id="hud" aria-live="off">
+  <div id="tid"><b>0:00,0</b><span id="lys"></span></div>
+  <div id="poeng"><b>0</b><span>poeng</span></div>
+  <canvas id="kart" width="260" height="200"></canvas>
+  <div id="fart"><b>0</b><span>km/t</span></div>
+  <div id="drift"><svg viewBox="0 0 200 104"><path class="spor" d="M16 98A84 84 0 0 1 184 98"/><path class="fyll" d="M100 14A84 84 0 0 1 184 98" pathLength="100"/><path class="fyll2" d="M100 14A84 84 0 0 0 16 98" pathLength="100"/></svg><b></b><i></i></div>
+  <div id="rop"></div>
+  <button id="pauseknapp" aria-label="Pause"><i></i><i></i></button>
+</div>
+<div id="teller"></div>
+
+<div id="mobil">
+  <div id="styrflate"><div id="spak"></div><span>Dra for å styre</span></div>
+  <button id="mHb">Håndbrekk</button><button id="mBr">Brems</button><button id="mGa">Gass</button>
+</div>
+
+<main id="meny">
+  <img id="logo" alt="Prosjekt Elsa">
+  <p id="ingress">Legg henne bredt på isen, hold sleppet og samle alle Lysglimtene.</p>
+  <div id="forere"></div>
+  <div id="valg">
+    <div class="seg" id="modus"><button data-v="runde">Driftrunde</button><button data-v="fri">Fri kjøring</button></div>
+    <div class="seg" id="lysvalg"><button data-v="skumring">Skumring</button><button data-v="natt">Natt</button></div>
+  </div>
+  <button id="start">Kjør</button>
+  <p id="taster"><kbd>←</kbd><kbd>→</kbd> styr <kbd>↑</kbd> gass <kbd>↓</kbd> brems <kbd>Mellomrom</kbd> håndbrekk <kbd>C</kbd> kamera <kbd>R</kbd> tilbake på banen <kbd>M</kbd> lyd</p>
+</main>
+
+<section id="pause" hidden><h2>Pause</h2><button data-g="fortsett">Fortsett</button><button data-g="igjen">Start på nytt</button><button data-g="meny">Til menyen</button><div class="seg" id="lydvalg"><button data-v="alt">Lyd og musikk</button><button data-v="lyd">Bare lyd</button><button data-v="av">Av</button></div></section>
+<section id="maal" hidden>
+  <div id="res"><p id="medalje"></p><h2></h2><dl></dl><p id="rekord"></p></div>
+  <div class="rad"><button data-g="igjen">Kjør igjen</button><button data-g="bytt"></button><button data-g="meny">Menyen</button></div>
+</section>
+<div id="feil" hidden></div>
+<div id="lasteskjerm"><b>Isen legger seg …</b></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="grafikk.js"></script>
+<script src="bane-data.js"></script>
+<script src="bane.js"></script>
+<script src="fysikk.js"></script>
+<script src="poeng.js"></script>
+<script src="bil.js"></script>
+<script src="verden.js"></script>
+<script src="effekter.js"></script>
+<script src="kamera.js"></script>
+<script src="lyd.js"></script>
+<script src="spill.js"></script>
+</body>
+</html>
