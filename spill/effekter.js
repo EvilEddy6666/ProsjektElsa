@@ -7,8 +7,8 @@ const Effekter = (() => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('dat', new THREE.BufferAttribute(dat, 3));
     const u = { sol: { value: new THREE.Color(1, 1, 1) }, skygge: { value: new THREE.Color(.6, .7, .9) }, hoy: { value: 700 }, tak: { value: new THREE.Color() }, tett: { value: .003 } };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
-      vertexShader: 'attribute vec3 dat; varying float a; varying float d; varying float f; uniform float hoy; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; a=dat.y*smoothstep(.6,3.,d); f=dat.z; gl_PointSize=min(dat.x*hoy*projectionMatrix[1][1]*.5/max(d,.3),420.); gl_Position=projectionMatrix*p; }',
-      fragmentShader: `varying float a; varying float d; varying float f; uniform vec3 sol,skygge,tak; uniform float tett; void main(){ vec2 p=gl_PointCoord-.5; float r=length(p)*2.; if(r>1.||a<.004) discard; float m=f>.5? smoothstep(1.,.35,r) : pow(1.-r,1.6); vec3 c=mix(skygge,sol,clamp(.55-p.y*.9+p.x*.2,0.,1.)); c=mix(tak,c,exp(-tett*tett*d*d)); gl_FragColor=vec4(c,a*m); 
+      vertexShader: 'attribute vec3 dat; varying float a; varying float d; varying float f; varying float fr; uniform float hoy; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; fr=float(gl_VertexID)*2.399; a=dat.y*smoothstep(.6,3.,d); f=dat.z; gl_PointSize=min(dat.x*hoy*projectionMatrix[1][1]*.5/max(d,.3),420.); gl_Position=projectionMatrix*p; }',
+      fragmentShader: `varying float a; varying float d; varying float f; varying float fr; uniform vec3 sol,skygge,tak; uniform float tett; void main(){ vec2 p=gl_PointCoord-.5; float r=length(p)*2.; if(r>1.||a<.004) discard; float cs=cos(fr), sn=sin(fr); vec2 q=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs); float ujevn=.62+.38*sin(q.x*7.+fr)*sin(q.y*6.-fr*1.3)+.2*sin(q.x*15.-q.y*13.+fr); float m=f>.5? smoothstep(1.,.35,r) : pow(1.-r,1.35)*clamp(ujevn,0.,1.3); vec3 c=mix(skygge,sol,clamp(.55-p.y*.9+p.x*.2,0.,1.)); c=mix(tak,c,exp(-tett*tett*d*d)); gl_FragColor=vec4(c,a*m); 
        
 #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -45,13 +45,13 @@ const Effekter = (() => {
     }
     return {
       u, g: scene,
-      stjerne(t) { for (const s of smell) for (const m of [s.blaff.material, ...s.sm]) { m.map = t; m.color.set(Bane.id === 'jul' ? 0xffffff : m === s.sm[1] ? 0xf9a800 : 0xffffff); m.blending = Bane.id === 'jul' && m !== s.blaff.material ? THREE.NormalBlending : THREE.AdditiveBlending; } },
-      lys(navn, take, tett) { const n = navn === 'natt'; u.sol.value.set(n ? 0xc4d6ff : 0xffe6cf).multiplyScalar(n ? .55 : 1); u.skygge.value.set(n ? 0x4a608f : 0xa9bfe2); u.tak.value.set(take); u.tett.value = tett; },
+      stjerne(t) { for (const s of smell) for (const m of [s.blaff.material, ...s.sm]) { m.map = t; m.color.set(Bane.tema === 'jul' || Bane.id === 'verksted' ? 0xffffff : m === s.sm[1] ? 0xf9a800 : 0xffffff); m.blending = Bane.id === 'jul' && m !== s.blaff.material ? THREE.NormalBlending : THREE.AdditiveBlending; } },
+      lys(navn, take, tett) { fm.visible = Bane.tema !== 'grotte'; const n = navn === 'natt'; u.sol.value.set(n ? 0xc4d6ff : 0xffe6cf).multiplyScalar(n ? .55 : 1); u.skygge.value.set(n ? 0x4a608f : 0xa9bfe2); u.tak.value.set(take); u.tett.value = tett; },
       // b er bilens tilstand (kjøring eller reprise)
       bil(b, dt) {
         const si = Math.sin(b.yaw), co = Math.cos(b.yaw), sl = b.slip, f = b.fart, pa = (lx, lz) => [b.x + co * lx + si * lz, b.z - si * lx + co * lz];
         const styrke = Math.min(1, sl * Math.min(1, f / 13) + (b.spinn || 0) * .3 * (f > 1 ? 1 : .6)), antall = styrke * [90, 190, 300][kval] * dt * (b.ute ? 1.8 : 1);
-        for (let k = 0; k < antall + R() - .5; k++) {
+        for (let k = 0, nS = Math.floor(antall + R()); k < nS; k++) { // ingen sprut uten sladd eller hjulspinn
           const s = R() < .5 ? 1 : -1, bak = R() < .8, [x, z] = pa(s * .76 + (R() - .5) * .25, bak ? -1.5 : 1.45), ut = 1.5 + R() * 4 * styrke;
           const lat = -Math.sign(b.vinkel || s) * 0; // spruten følger fartsretningen og kastes bakover fra drivhjulene
           const vx = b.vx * (.35 + R() * .35) - si * (b.gass || 0) * (2 + R() * 5) + (R() - .5) * 2.6 + lat, vz = b.vz * (.35 + R() * .35) - co * (b.gass || 0) * (2 + R() * 5) + (R() - .5) * 2.6;

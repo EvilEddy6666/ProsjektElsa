@@ -2,8 +2,8 @@
 const Snomann = (() => {
   const TID = 10, GANGER = 3, STR = 1.3; // sekunder, poengfaktor, størrelse
   // Helt inntil snøkanten i yttersving. Dit når bare rumpa når bilen ligger bredt.
-  const HVOR = { is: [3, 8], jul: [4, 14] }; // hvilken sving, og meter etter midten av den
-  function plass() { const [i, o] = HVOR[Bane.id], l = Bane.LYSGLIMT.filter((_, j) => j % 3 === 1)[i], s = l.s + o, ute = Bane.punkt(l.s).k > 0 ? -1 : 1; return { s, ute, ...Bane.punkt(s, ute * (Bane.HALV + .05)) }; }
+  const HVOR = { is: [3, 8], jul: [4, 14], verksted: [3, 4], grotte: [1, 6], plass: [1, 0] }; // hvilken sving, og meter etter midten av den
+  function plass() { if (Bane.aapen) { const A = Bane.aapen, a = 2.4, x = A.x + Math.sin(a) * (A.r - 9), z = A.z + Math.cos(a) * (A.r - 9); return { s: 0, ute: 1, x, z, tx: Math.cos(a), tz: -Math.sin(a), nx: Math.sin(a), nz: Math.cos(a), k: 0 }; } const [i, o] = HVOR[Bane.id], l = Bane.LYSGLIMT.filter((_, j) => j % 3 === 1)[i], s = l.s + o, ute = Bane.punkt(l.s).k > 0 ? -1 : 1; return { s, ute, ...Bane.punkt(s, ute * (Bane.HALV + .05)) }; }
   // Gir 'bak' når hekken tar snømannen i en sladd, 'feil' når fronten eller en bil uten sladd kommer borti, ellers ''.
   function treff(n, b, dt) {
     if (n.tatt) return ''; const dx = n.x - b.x, dz = n.z - b.z; if (dx * dx + dz * dz > 36) { n.sperre = 0; return ''; }
@@ -17,10 +17,12 @@ const Snomann = (() => {
     const p = plass(), s0 = p.s, c = Bane.punkt(s0 - 22);
     const g = new THREE.Group(), ku = new THREE.SphereGeometry(1, 16, 12), kj = new THREE.ConeGeometry(1, 1, 10), sy = new THREE.CylinderGeometry(1, 1, 1, 14), sn = 0xf6faff, sv = 0x16181c, gul = 0xf9a800, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
     mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.22;'); };
-    const kropp = new THREE.Mesh(Jul.samle([[ku, sn, 0, .5, 0, .62, .56, .62], [ku, sn, 0, 1.28, 0, .45, .43, .45], [ku, sv, 0, 1.45, .42, .05], [ku, sv, 0, 1.23, .45, .05], [ku, sv, 0, 1.05, .4, .05],
+    let kropp = new THREE.Mesh(Jul.samle([[ku, sn, 0, .5, 0, .62, .56, .62], [ku, sn, 0, 1.28, 0, .45, .43, .45], [ku, sv, 0, 1.45, .42, .05], [ku, sv, 0, 1.23, .45, .05], [ku, sv, 0, 1.05, .4, .05],
       [sy, 0x5a3b26, .68, 1.5, 0, .025, .9, .025, 0, 0, -1], [sy, 0x5a3b26, -.68, 1.5, 0, .025, .9, .025, 0, 0, 1]]), mat);
-    const hode = new THREE.Mesh(Jul.samle([[ku, sn, 0, 0, 0, .32], [kj, 0xff8a1f, 0, 0, .46, .06, .34, .06, Math.PI / 2], [ku, sv, .12, .1, .28, .045], [ku, sv, -.12, .1, .28, .045], ...[-2, -1, 0, 1, 2].map(i => [ku, sv, i * .06, -.13 + i * i * .012, .29, .022]),
+    let hode = new THREE.Mesh(Jul.samle([[ku, sn, 0, 0, 0, .32], [kj, 0xff8a1f, 0, 0, .46, .06, .34, .06, Math.PI / 2], [ku, sv, .12, .1, .28, .045], [ku, sv, -.12, .1, .28, .045], ...[-2, -1, 0, 1, 2].map(i => [ku, sv, i * .06, -.13 + i * i * .012, .29, .022]),
       [new THREE.TorusGeometry(.3, .09, 6, 16), gul, 0, -.27, 0, 1, 1, 1, Math.PI / 2], [ku, gul, .2, -.45, .26, .08, .22, .05], [sy, sv, 0, .24, 0, .42, .04, .42], [sy, sv, 0, .45, 0, .26, .42, .26], [sy, gul, 0, .31, 0, .27, .08, .27]]), mat);
+    let hjem = 1.87, skala = STR, merkeY = 3.35;
+    if (Bane.id === 'verksted' && typeof Ekstra !== 'undefined') { const s = Ekstra.soldat(); hode = s.getObjectByName('hode'); kropp = s.children.find(m => m !== hode); hjem = hode.position.y; skala = 1.12; merkeY = 3.9; } // tinnsoldaten vokter verkstedet
     for (const m of [kropp, hode]) { m.castShadow = true; g.add(m); }
     // «3×» som svever over hodet, og en isblå ring på bakken
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const q = cv.getContext('2d'), r = q.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(120,200,255,.85)'); r.addColorStop(.5, 'rgba(90,170,255,.35)'); r.addColorStop(1, 'rgba(90,170,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 256, 256);
@@ -28,18 +30,18 @@ const Snomann = (() => {
     (document.fonts?.load("italic 900 132px 'Barlow Condensed'") || Promise.resolve()).then(skriv, skriv);
     const merke = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); merke.scale.setScalar(1.9); g.add(merke);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); ring.position.y = .06; g.add(ring);
-    g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(c.x - p.x, c.z - p.z); g.scale.setScalar(STR); scene.add(g);
+    g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(c.x - p.x, c.z - p.z); g.scale.setScalar(skala); scene.add(g);
     const v = new THREE.Vector3(), n = { x: p.x, z: p.z, s: s0, ute: p.ute, tatt: false, sperre: 0, vingle: 0, t: 0 };
     return Object.assign(n, {
       sjekk: (b, dt) => treff(n, b, dt),
       smell(vx, vz) { n.tatt = true; n.t = 0; kropp.visible = merke.visible = ring.visible = false; v.set(vx * .55, 7.5, vz * .55); },
-      nullstill() { n.tatt = false; n.sperre = n.vingle = 0; g.visible = kropp.visible = merke.visible = ring.visible = hode.visible = true; hode.position.set(0, 1.87, 0); hode.rotation.set(0, 0, 0); },
+      nullstill() { n.tatt = false; n.sperre = n.vingle = 0; g.visible = kropp.visible = merke.visible = ring.visible = hode.visible = true; hode.position.set(0, hjem, 0); hode.rotation.set(0, 0, 0); },
       oppdater(t, dt) {
         if (n.tatt) { // hodet flyr av gårde med hatten på
-          if (!hode.visible) return; n.t += dt; v.y -= 11 * dt; const a = -g.rotation.y, c2 = Math.cos(a), s2 = Math.sin(a); hode.position.x += (v.x * c2 + v.z * s2) * dt / STR; hode.position.z += (-v.x * s2 + v.z * c2) * dt / STR; hode.position.y += v.y * dt / STR; hode.rotation.x += dt * 9; hode.rotation.z += dt * 5;
+          if (!hode.visible) return; n.t += dt; v.y -= 11 * dt; const a = -g.rotation.y, c2 = Math.cos(a), s2 = Math.sin(a); hode.position.x += (v.x * c2 + v.z * s2) * dt / skala; hode.position.z += (-v.x * s2 + v.z * c2) * dt / skala; hode.position.y += v.y * dt / skala; hode.rotation.x += dt * 9; hode.rotation.z += dt * 5;
           if (hode.position.y < .3) { hode.position.y = .3; v.y *= -.45; v.x *= .7; v.z *= .7; } if (n.t > 4) hode.visible = false; return;
         }
-        n.vingle = Math.max(0, n.vingle - dt); g.rotation.z = Math.sin(n.vingle * 22) * .2 * n.vingle; merke.position.y = 3.35 + Math.sin(t * 3) * .1; const k = t * .7 % 1; ring.scale.setScalar(.8 + k * 1.1); ring.material.opacity = (1 - k) * .8;
+        n.vingle = Math.max(0, n.vingle - dt); g.rotation.z = Math.sin(n.vingle * 22) * .2 * n.vingle; merke.position.y = merkeY + Math.sin(t * 3) * .1; const k = t * .7 % 1; ring.scale.setScalar(.8 + k * 1.1); ring.material.opacity = (1 - k) * .8;
       }
     });
   }

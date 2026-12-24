@@ -18,7 +18,7 @@ const Poeng = (() => {
     }
     if (drift) {
       p.pause = 0; p.tid += dt; p.vinkel = Math.max(p.vinkel, Math.min(g, 90));
-      const kant = 1 + .6 * Math.max(0, (Math.abs(b.d) - 4) / 4); // nær snøkanten gir mer
+      const kant = 1 + .6 * Math.min(1.3, Math.max(0, (Math.abs(b.d) - 4) / 4)); // nær snøkanten gir mer
       p.bank += Math.min(g, 60) * b.fart * dt * .62 * kant * (b.ute ? .4 : 1) * ganger;
       p.lengst = Math.max(p.lengst, p.tid);
       const k = Math.min(5, 1 + Math.floor(p.tid / 2.2)); if (k > p.kombo) { p.kombo = k; p.hendelser.push({ type: 'kombo', v: k }); }

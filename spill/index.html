@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Elsa på isen</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="fonter.css?v=0.5">
-<link rel="stylesheet" href="stil.css?v=0.5">
+<link rel="stylesheet" href="fonter.css?v=0.7">
+<link rel="stylesheet" href="stil.css?v=0.7">
 </head>
 <body class="laster">
 <canvas id="lerret" aria-label="Spillet"></canvas>
@@ -19,11 +19,13 @@
   <canvas id="kart" width="260" height="200"></canvas>
   <div id="fart"><b>0</b><span>km/t</span></div>
   <div id="drift"><svg viewBox="0 0 200 104"><path class="spor" d="M16 98A84 84 0 0 1 184 98"/><path class="fyll" d="M100 14A84 84 0 0 1 184 98" pathLength="100"/><path class="fyll2" d="M100 14A84 84 0 0 0 16 98" pathLength="100"/></svg><b></b><i></i></div>
+  <div id="skole" hidden><small></small><b></b><p></p><i><u></u></i></div>
   <div id="rop"></div>
   <div id="glimt"></div>
   <button id="pauseknapp" aria-label="Pause"><i></i><i></i></button>
 </div>
 <div id="teller"></div>
+<section id="skolekort" hidden></section>
 
 <div id="mobil">
   <div id="styrflate"><div id="spak"></div><span>Dra for å styre</span></div>
@@ -32,14 +34,28 @@
 
 <img id="logoTopp" alt="Prosjekt Elsa">
 <main id="meny">
+  <button id="nytt" hidden></button>
   <img id="logo" alt="Prosjekt Elsa">
   <p id="ingress">Legg henne bredt på isen, hold sleppet og samle alle Lysglimtene.</p>
+  <div class="seg" id="modus"><button data-v="runde"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2v16M4 3h11l-2.5 4 2.5 4H4"/></svg>Driftrunde</button><button data-v="fri"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke-dasharray="30 11"/><path d="M14 1.5l2.8 3.4-4.2.9"/></svg>Frikjøring</button><button data-v="skole"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l4.6 12H5.4zM2.5 17.5h15M7.3 9.5h5.4"/></svg>Kjøreskole</button></div>
+  <div id="baner"></div>
+  <p id="modusinfo" hidden></p>
   <div id="forere"></div>
   <div id="valg">
-    <div class="seg" id="banevalg"><button data-v="jul">Julebanen</button><button data-v="is">Isbanen</button></div>
     <div class="seg" id="lysvalg"><button data-v="skumring">Skumring</button><button data-v="natt">Natt</button></div>
-    <div class="seg" id="modus"><button data-v="runde">Driftrunde</button><button data-v="fri">Fri kjøring</button></div>
+    <button id="garasjeknapp"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 12l1.6-4.6h10.8L17 12v4H3zM3 12h14M6 16v1.5M14 16v1.5"/></svg>Garasje</button>
   </div>
+  <section id="garasje" hidden>
+    <h2>Garasjen</h2>
+    <div class="seg" id="gForer"><button data-gf="aksel">Aksels bil</button><button data-gf="jakob">Jakobs bil</button></div>
+    <div class="grad"><span>Lakk</span><div class="prikker" data-k="lakk"></div></div>
+    <div class="grad"><span>Front</span><div class="prikker" data-k="front"></div></div>
+    <div class="grad"><span>Striper</span><div class="prikker" data-k="striper"></div></div>
+    <div class="grad"><span>Felger</span><div class="seg" data-k="felgtype"><button data-v="standard">Original</button><button data-v="eiker">Eiker</button><button data-v="turbin">Turbin</button></div><div class="prikker" data-k="felgfarge"></div></div>
+    <div class="grad"><span>Fjas</span><div class="brytere"><button data-t="lue">Nisselue</button><button data-t="istapper">Istapper</button><button data-t="kabriolet">Kabriolet</button></div></div>
+    <div class="grad"><span>Fører</span><div class="brytere"><button data-t="hette">Hettegenser</button><button data-t="hjelmlue">Nisselue på hjelmen</button></div></div>
+    <div class="rad"><button id="gTerning">Overrask meg</button><button id="gNull">Original</button><button id="gFerdig">Ferdig</button></div>
+  </section>
   <button id="start">Kjør</button>
   <p id="taster"><kbd>←</kbd><kbd>→</kbd> styr <kbd>↑</kbd> gass <kbd>↓</kbd> brems <kbd>Mellomrom</kbd> håndbrekk <kbd>C</kbd> kamera <kbd>R</kbd> tilbake på banen <kbd>M</kbd> lyd</p>
 </main>
@@ -50,21 +66,25 @@
   <div class="rad"><button data-g="igjen">Kjør igjen</button><button data-g="bytt"></button><button data-g="meny">Menyen</button></div>
 </section>
 <div id="feil" hidden></div>
-<div id="lasteskjerm"><b>Isen legger seg …</b></div>
+<div id="lasteskjerm"><b>Isen legger seg …</b><i></i></div>
 
-<script src="vendor/three.min.js?v=0.5"></script>
-<script src="grafikk.js?v=0.5"></script>
-<script src="bane-data.js?v=0.5"></script>
-<script src="bane.js?v=0.5"></script>
-<script src="fysikk.js?v=0.5"></script>
-<script src="poeng.js?v=0.5"></script>
-<script src="bil.js?v=0.5"></script>
-<script src="jul.js?v=0.5"></script>
-<script src="snomann.js?v=0.5"></script>
-<script src="verden.js?v=0.5"></script>
-<script src="effekter.js?v=0.5"></script>
-<script src="kamera.js?v=0.5"></script>
-<script src="lyd.js?v=0.5"></script>
-<script src="spill.js?v=0.5"></script>
+<script src="vendor/three.min.js?v=0.7"></script>
+<script src="grafikk.js?v=0.7"></script>
+<script src="bane-data.js?v=0.7"></script>
+<script src="bane.js?v=0.7"></script>
+<script src="fysikk.js?v=0.7"></script>
+<script src="poeng.js?v=0.7"></script>
+<script src="hjelmer.js?v=0.7"></script>
+<script src="bil.js?v=0.7"></script>
+<script src="jul.js?v=0.7"></script>
+<script src="bord.js?v=0.7"></script>
+<script src="ekstra.js?v=0.7"></script>
+<script src="snomann.js?v=0.7"></script>
+<script src="verden.js?v=0.7"></script>
+<script src="effekter.js?v=0.7"></script>
+<script src="kamera.js?v=0.7"></script>
+<script src="lyd.js?v=0.7"></script>
+<script src="etter.js?v=0.7"></script>
+<script src="spill.js?v=0.7"></script>
 </body>
 </html>

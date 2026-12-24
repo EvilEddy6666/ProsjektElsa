@@ -24,6 +24,13 @@ const Jul = (() => {
   }
 
   // v: { scene, kval, hoyde, avst, rnd, tekstur, lerret, granGeo, svinger, dep }
+  // gavepakka som samles på Santas Workshop
+  function gave(g, w) {
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,214,120,.9)'); r.addColorStop(.3, 'rgba(255,120,90,.4)'); r.addColorStop(1, 'rgba(255,120,90,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w);
+    g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 9; g.fillStyle = '#c8242f'; g.beginPath(); g.roundRect(68, 104, 120, 98, 9); g.fill(); g.stroke(); g.fillStyle = '#e0323d'; g.beginPath(); g.roundRect(58, 82, 140, 36, 8); g.fill(); g.stroke();
+    g.fillStyle = '#ffc23d'; g.fillRect(116, 82, 24, 120); g.fillRect(68, 150, 120, 16);
+    g.strokeStyle = '#ffc23d'; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath(); g.moveTo(128, 82); g.bezierCurveTo(70, 20, 60, 84, 128, 82); g.bezierCurveTo(186, 20, 196, 84, 128, 82); g.stroke();
+  }
   function pynt(v) {
     const { scene, kval, hoyde, rnd } = v, mx = new THREE.Matrix4(), qt = new THREE.Quaternion(), ey = new THREE.Euler(), po = new THREE.Vector3(), sk = new THREE.Vector3(), C = new THREE.Color();
     const FARGE = [0xff3b30, 0xffc23d, 0x2fd06b, 0x4aa8ff, 0xff7ad0], pærer = [];
@@ -33,11 +40,40 @@ const Jul = (() => {
 
     // lyslenker mellom stolper langs begge sider
     const stolper = [], steg = Bane.LENGDE / Math.round(Bane.LENGDE / 16), D = Bane.HALV + 2.7, ledd = kval ? 7 : 5;
+    const ledning = [], tangent = [], indeks = [], mellom = [];
     for (const d of [1, -1]) for (let i = 0, s = 0; s < Bane.LENGDE - 1; s += steg, i++) {
       const a = Bane.punkt(s, d * D), b = Bane.punkt(s + steg, d * D); stolper.push([a.x, 1.9, a.z, 1]);
-      for (let j = 0; j < ledd; j++) { const f = j / ledd; lys(a.x + (b.x - a.x) * f, 3.7 - 4 * f * (1 - f) * .85, a.z + (b.z - a.z) * f, FARGE[(i * ledd + j) % 5]); }
+      const dx = b.x - a.x, dz = b.z - a.z;
+      for (let j = 0; j <= 2 * ledd; j++) {
+        const f = j / (2 * ledd), x = a.x + dx * f, y = 3.8 - 3.4 * f * (1 - f), z = a.z + dz * f, k = ledning.length / 3;
+        for (let h = 0; h < 2; h++) { ledning.push(x, y, z); tangent.push(dx, 3.4 * (2 * f - 1), dz); }
+        if (j) indeks.push(k - 2, k - 1, k, k, k - 1, k + 1);
+        if (j % 2) { lys(x, y - .14, z, FARGE[(i * ledd + (j >> 1)) % 5], .1); mellom.push(dx / ledd, 0, dz / ledd); }
+      }
     }
     sett(new THREE.CylinderGeometry(.05, .07, 3.9, 6), new THREE.MeshStandardMaterial({ color: 0x1f4a38, roughness: .8 }), stolper, kval > 1);
+
+    // Bånd på tvers av tangenten i skjermplanet, med myk kant og minst 1,4 piksler bredde.
+    const nL = pærer.length, gu = { hoy: { value: 700 }, tid: { value: 0 }, styrke: { value: 1 } };
+    const lg = new THREE.BufferGeometry(); lg.setIndex(indeks); lg.setAttribute('position', new THREE.Float32BufferAttribute(ledning, 3)); lg.setAttribute('tangentL', new THREE.Float32BufferAttribute(tangent, 3));
+    const tråd = new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: gu, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false,
+      vertexShader: `attribute vec3 tangentL; uniform float hoy; varying vec3 kant;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          vec3 t=mat3(modelViewMatrix)*tangentL;
+          vec2 v=t.xy*(-p.z)+p.xy*t.z;
+          float d=max(-p.z,.15), skala=hoy*projectionMatrix[1][1]*.5/d;
+          float b=max(.7,.017*skala), side=mod(float(gl_VertexID),2.)*2.-1.;
+          kant=vec3(side*(b+.5),b,1.-smoothstep(60.,140.,length(p.xyz)));
+          p.xy+=vec2(-v.y,v.x)/max(length(v),.001)*kant.x/skala;
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader: `uniform float styrke; varying vec3 kant;
+        void main(){
+          vec3 f=styrke>.5 ? vec3(.53,.65,.72) : vec3(.16,.25,.28);
+          gl_FragColor=vec4(f,clamp(kant.y+.5-abs(kant.x),0.,1.)*kant.z*.9);
+        }` }));
+    tråd.renderOrder = 3; scene.add(tråd);
 
     // lysbuer over banen, med stjerne på toppen
     const stjerneForm = (r, tykk) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + Math.PI / 2, q = i % 2 ? r * .45 : r; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } const g = new THREE.ExtrudeGeometry(s, { depth: tykk, bevelEnabled: false }); g.translate(0, 0, -tykk / 2); return g; };
@@ -63,6 +99,26 @@ const Jul = (() => {
     const haug = (x, z, n, sp, st) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.3, r = Math.sqrt(rnd()) * sp, w = st * (.7 + rnd() * .8), h = w * (.6 + rnd() * .7), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; G.push([px, Math.max(0, hoyde(px, pz)) + h / 2 - .05, pz, [w, h, w * (.8 + rnd() * .4)], rnd() * 6.3, papir[i % 6]]); } };
     v.svinger.forEach(l => { const k = Bane.punkt(l.s).k > 0 ? -1 : 1; for (const o of [-16, 2, 18]) { const p = Bane.punkt(l.s + o, k * (Bane.HALV + 8.4)); haug(p.x, p.z, 5, 1.9, 1.05); } });
     for (let i = 0; i < 16; i++) haug(tx + Math.cos(i / 16 * 6.283) * 17, tz + Math.sin(i / 16 * 6.283) * 17, 3, 3, 2.8);
+    if (Bane.id === 'verksted') { // nissens verksted midt inne i stjerna
+      const W = new THREE.Group(), rod = 0xa3222e, mork = 0x7d1822, sno = 0xf4f7fb, tre = 0x4a2c1c, syl = new THREE.CylinderGeometry(1, 1, 1, 10), kj4 = new THREE.ConeGeometry(1, 1, 4), D = [];
+      D.push([eske, rod, 0, 4.5, 0, 30, 9, 14], [eske, sno, 0, 9.2, 0, 31.6, 10.6, 10.6, Math.PI / 4], [eske, mork, -10, 9, 1, 7.5, 18, 7.5], [kj4, sno, -10, 21.6, 1, 6.6, 7.4, 6.6, 0, Math.PI / 4], [eske, 0x6b3a2e, 8, 15.5, -2, 2.4, 6, 2.4], [eske, sno, 8, 18.7, -2, 3, .6, 3],
+        [eske, tre, 3, 2.6, 7.1, 4.4, 5.2, .5], [eske, 0xffc23d, 3, 5.5, 7.15, 5.4, .6, .5], [eske, sno, 0, .25, 9.5, 34, .5, 6], [eske, 0x1f4a38, 3, 7.9, 7.2, 15, 2.8, .4]);
+      for (const x of [.4, 5.6]) for (let i = 0; i < 7; i++) D.push([syl, i % 2 ? 0xf5f6f3 : 0xc8242f, x, .45 + i * .8, 8.2, .42, .8, .42]);
+      for (const x of [-10, 16]) D.push([kule, sno, x, .7, 10.5, 1.5, 1.1, 1.5], [kule, sno, x + 1.6, .5, 11.4, 1, .8, 1]);
+      const hus = new THREE.Mesh(samle(D), farget); hus.castShadow = hus.receiveShadow = true; W.add(hus);
+      const lysM = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xffb648, emissiveIntensity: 1.7, roughness: .5 }), vin = [];
+      for (const x of [-4, 10, 13.5]) vin.push([eske, 0xffffff, x - (x > 9 ? 0 : 0), 4.2, 7.02, 2.3, 2.8, .2]); for (const x of [-13, -8.5, -4, .5, 5, 9.5, 13]) vin.push([eske, 0xffffff, x, 4.4, -7.02, 2.3, 2.8, .2]);
+      vin.push([eske, 0xffffff, -10, 7, 4.78, 2.2, 3, .2], [eske, 0xffffff, -10, 13.5, 4.78, 2.2, 3, .2], [syl, 0xffffff, 15.02, 5, 0, 1.6, .2, 1.6, 0, 0, Math.PI / 2], [syl, 0xffffff, -15.02, 5, -2, 1.6, .2, 1.6, 0, 0, Math.PI / 2]);
+      W.add(new THREE.Mesh(samle(vin), lysM));
+      const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192; const sg = cv.getContext('2d'), tx2 = new THREE.CanvasTexture(cv); tx2.colorSpace = THREE.SRGBColorSpace;
+      const skriv = () => { sg.fillStyle = '#17382b'; sg.fillRect(0, 0, 1024, 192); sg.strokeStyle = '#ffc23d'; sg.lineWidth = 10; sg.strokeRect(9, 9, 1006, 174); sg.fillStyle = '#ffd98a'; sg.font = "italic 900 118px 'Barlow Condensed', sans-serif"; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('SANTAS WORKSHOP', 512, 102); tx2.needsUpdate = true; };
+      skriv(); document.fonts?.load("italic 900 118px 'Barlow Condensed'").then(skriv, () => { });
+      const skilt = new THREE.Mesh(new THREE.PlaneGeometry(14.4, 2.5), new THREE.MeshStandardMaterial({ map: tx2, emissiveMap: tx2, emissive: 0xffffff, emissiveIntensity: .9, roughness: .6 })); skilt.position.set(3, 7.9, 7.42); W.add(skilt);
+      const varme = new THREE.PointLight(0xffb060, 60, 60, 1.6); varme.position.set(3, 6, 14); W.add(varme);
+      W.position.set(-36, Math.max(0, hoyde(-36, -34)) - .1, -34); W.rotation.y = Math.PI * 1.08; scene.add(W);
+      for (const [dx, dz] of [[-14, -22], [10, -26], [22, -12], [-26, -8]]) haug(-36 + dx, -34 + dz, 9, 4, 2.2);
+      for (let i = 0; i <= 14; i++) for (const z of [-7.3, 7.3]) { const q = new THREE.Vector3(-15 + i * 30 / 14, 9.2, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), W.rotation.y); lys(W.position.x + q.x, W.position.y + q.y, W.position.z + q.z, FARGE[i % 5], .16); }
+    }
     sett(eske, ens, G, kval > 1);
     const bånd = samle([[eske, 0xffffff, 0, 0, 0, 1.02, 1.02, .16], [eske, 0xffffff, 0, 0, 0, .16, 1.02, 1.02], [kule, 0xffffff, -.14, .57, 0, .16, .09, .09, 0, 0, .5], [kule, 0xffffff, .14, .57, 0, .16, .09, .09, 0, 0, -.5]]);
     sett(bånd, ens, G.map((g, i) => [...g.slice(0, 5), g[5] === 0xf9a800 || g[5] === 0xf5f6f3 ? 0xc8242f : i % 2 ? 0xffc23d : 0xf5f6f3]));
@@ -85,18 +141,58 @@ const Jul = (() => {
     sl.scale.setScalar(2.1); scene.add(sl);
     const hale = []; for (let i = 0; i < (kval ? 26 : 14); i++) hale.push(new THREE.Vector4());
 
-    // lyspærene: to sett som blinker i utakt, pluss én glød rundt hver
-    const pg = new THREE.IcosahedronGeometry(1, 0), sett2 = [0, 1].map(k => { const m = new THREE.MeshBasicMaterial({ fog: false }); sett(pg, m, pærer.filter((_, i) => i % 2 === k).map(([x, y, z, f, r]) => [x, y, z, r, 0, f])); return m; });
+    // Kjernen og gløden tegnes i samme punkt. Først lenkene, så buene, treet og til slutt gullstøvet.
     const nP = pærer.length, nH = hale.length, gp = new Float32Array((nP + nH) * 3), gc = new Float32Array((nP + nH) * 3), gs = new Float32Array(nP + nH); pærer.forEach(([x, y, z, f, r], i) => { gp.set([x, y, z], i * 3); C.set(f); gc.set([C.r, C.g, C.b], i * 3); gs[i] = r * 9; }); for (let i = nP; i < nP + nH; i++) gs[i] = 0;
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gg.setAttribute('farge', new THREE.BufferAttribute(gc, 3)); gg.setAttribute('stor', new THREE.BufferAttribute(gs, 1));
-    const gu = { hoy: { value: 700 }, tid: { value: 0 }, styrke: { value: 1 } }, glød = new THREE.Points(gg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: gu,
-      vertexShader: 'attribute vec3 farge; attribute float stor; uniform float hoy,tid; varying vec3 c; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); float d=max(-p.z,.3), px=stor*hoy*projectionMatrix[1][1]*.5/d; float k=mod(float(gl_VertexID),2.)*3.14; c=farge*(.7+.3*sin(tid*2.4+k))*smoothstep(1.,4.,d)*exp(-d*.0022); gl_PointSize=clamp(px,2.,160.); gl_Position=projectionMatrix*p; }',
-      fragmentShader: 'varying vec3 c; uniform float styrke; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=max(0.,1.-r); gl_FragColor=vec4(c*a*a*styrke,1.);\n#include <colorspace_fragment>\n}' })); glød.frustumCulled = false; glød.renderOrder = 4; scene.add(glød);
+    const gm = new Float32Array(gp.length); gm.set(mellom); gg.setAttribute('mellom', new THREE.BufferAttribute(gm, 3));
+    // Premultiplisert alfa gir dekkende kjerner og additiv glød (alfa null).
+    const glød = new THREE.Points(gg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: gu,
+      vertexShader: `attribute vec3 farge,mellom; attribute float stor; uniform float hoy,tid;
+        varying vec3 c,kjerne; varying vec4 form;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          float d=max(-p.z,.3), skala=hoy*projectionMatrix[1][1]*.5/d, px=stor*skala;
+          float blink=sin(tid*2.4+mod(float(gl_VertexID),2.)*3.14);
+          kjerne=farge*(.82+.3*blink); c=farge*(.7+.3*blink);
+          if(gl_VertexID<${nL}){
+            // Plass i piksler mellom lysene sett langs lenken.
+            vec3 v=mat3(modelViewMatrix)*mellom;
+            float rom=length(v.xy*d+p.xy*v.z)*skala/(d+abs(v.z));
+            float avst=length(p.xyz), r=clamp(px/9.,1.3,28.);
+            float synlig=smoothstep(.5,2.5,avst)*(1.-smoothstep(110.,260.,avst))*smoothstep(.5,2.*r+1.,rom);
+            float halo=(1.-smoothstep(60.,170.,avst))*smoothstep(2.5*r,5.*r,rom);
+            gl_PointSize=2.*r*(2.+2.2*halo)+1.;
+            form=vec4(gl_PointSize,r,synlig,halo*(.7+.3*blink));
+            if(synlig<=0.){ gl_Position=vec4(2.,0.,0.,1.); return; }
+          }else{
+            c*=smoothstep(1.,4.,d)*exp(-d*.0022);
+            gl_PointSize=clamp(px,2.,160.);
+            form=vec4(gl_PointSize,gl_VertexID<${nP} ? min(px*.1,79.) : 0.,-1.,0.);
+          }
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader: `uniform float styrke; varying vec3 c,kjerne; varying vec4 form;
+        void main(){
+          vec2 q=(gl_PointCoord-.5)*form.x;
+          float r=length(q), a=clamp(form.y+.5-r,0.,1.);
+          if(form.z>=0.){
+            float sokkel=clamp(.38*form.y+.5-abs(q.x),0.,1.)*clamp(.5-abs(q.y+1.18*form.y)+.46*form.y,0.,1.);
+            float g=max(0.,1.-r/(4.2*form.y));
+            vec3 f=linearToOutputTexel(vec4(kjerne,1.)).rgb;
+            vec3 lys=mix(f,vec3(1.),.32*max(0.,1.-r/form.y))*a;
+            lys+=vec3(.16,.21,.23)*sokkel*(1.-a)+f*g*g*styrke*1.25*form.w*(1.-a);
+            gl_FragColor=vec4(lys,a+sokkel*(1.-a))*form.z;
+          }else{
+            float g=max(0.,1.-2.*r/form.x);
+            gl_FragColor=linearToOutputTexel(vec4(c*g*g*styrke,0.));
+            if(form.y>0. && a>0.) gl_FragColor+=vec4(linearToOutputTexel(vec4(kjerne,1.)).rgb,1.)*a;
+          }
+        }` })); glød.frustumCulled = false; glød.renderOrder = 4; scene.add(glød);
     let hT = 0, hN = 0;
     return {
       natt(n) { gu.styrke.value = n ? .75 : .3; gull.emissiveIntensity = n ? 1 : .55; },
       oppdater(t, dt, hoy) {
-        gu.tid.value = t; gu.hoy.value = hoy; sett2.forEach((m, i) => m.color.setScalar(.82 + .3 * Math.sin(t * 2.4 + i * 3.14))); topp.rotation.y = t * .5;
+        gu.tid.value = t; gu.hoy.value = hoy; topp.rotation.y = t * .5;
         const a = t * .11, R = 118, y = 34 + Math.sin(t * .7) * 3; sl.position.set(Math.cos(a) * R, y, tz + Math.sin(a) * R); sl.rotation.set(0, -a, 0); sl.rotation.x = -Math.cos(t * .7) * .06; sl.rotation.z = .12;
         for (let i = 0; i < 4; i++) sl.children[i].position.y = Math.sin(t * 5 + i * 1.6) * .16;
         // gullstøv bak sleden
@@ -106,5 +202,5 @@ const Jul = (() => {
       }
     };
   }
-  return { pynt, stang, samle };
+  return { pynt, stang, gave, samle };
 })();

@@ -2,23 +2,45 @@
 // Bane.velg('is' | 'jul') bytter bane. Resten av spillet leser alltid fra Bane.
 const Bane = (() => {
   const HALV = 8.5; // halv isbredde i meter
-  // Julebanen: omrisset av et juletre. Hjørnene er [x, opp, radius] for høyre halvdel, og speiles.
-  function juletre() {
-    const H = [[37, -276, 24], [37, -206, 26], [238, -206, 26], [80, -62, 24], [208, -62, 24], [54, 78, 22], [166, 78, 22]];
-    const V = [...H, [0, 268, 32], ...H.map(([x, y, r]) => [-x, y, r]).reverse()], n = V.length, ut = [], legg = (x, y) => ut.push([x * 1.15, -y * 1.15]);
+  // Avrundet mangekant: hjørner [x, opp, radius]. Gir punkter med ca. 8 m mellom, myket i overgangene.
+  function rund(V, sk, start) {
+    const n = V.length, ut = [], legg = (x, y) => ut.push([x * sk, -y * sk]);
     V.forEach(([x, y, r], i) => {
       const a = V[(i + n - 1) % n], b = V[(i + 1) % n], la = Math.hypot(a[0] - x, a[1] - y), lb = Math.hypot(b[0] - x, b[1] - y), ux = (a[0] - x) / la, uy = (a[1] - y) / la, vx = (b[0] - x) / lb, vy = (b[1] - y) / lb;
       const halv = Math.acos(ux * vx + uy * vy) / 2, t = r / Math.tan(halv), m = Math.hypot(ux + vx, uy + vy), cx = x + (ux + vx) / m * r / Math.sin(halv), cy = y + (uy + vy) / m * r / Math.sin(halv);
       const a0 = Math.atan2(y + uy * t - cy, x + ux * t - cx), a1 = Math.atan2(y + vy * t - cy, x + vx * t - cx), d = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
       for (let j = 0; j <= 16; j++) legg(cx + Math.cos(a0 + d * j / 16) * r, cy + Math.sin(a0 + d * j / 16) * r);
     });
-    // jevne steg på ca. 8 m, start på den nederste langsida
+    return jevn(ut, start);
+  }
+  // jevne steg på ca. 8 m fra et valgt startpunkt, og myk overgang inn og ut av svingene
+  function jevn(ut, start, myk = 3) {
     const L = [0]; ut.forEach((p, i) => { const q = ut[(i + 1) % ut.length]; L.push(L[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
-    const tot = L[ut.length], N = Math.round(tot / 8), st = L[33] + 14, P = [];
+    const tot = L[ut.length], N = Math.round(tot / 8), st = start(L), P = [];
     for (let k = 0; k < N; k++) { const s = (st + k / N * tot) % tot; let i = 0; while (L[i + 1] < s) i++; const p = ut[i], q = ut[(i + 1) % ut.length], f = (s - L[i]) / (L[i + 1] - L[i] || 1); P.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); }
-    // myk overgang inn og ut av svingene
-    let Q = P; for (let o = 0; o < 3; o++) Q = Q.map((p, i) => { const a = Q[(i + N - 1) % N], b = Q[(i + 1) % N]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; });
+    let Q = P; for (let o = 0; o < myk; o++) Q = Q.map((p, i) => { const a = Q[(i + N - 1) % N], b = Q[(i + 1) % N]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; });
     return Q;
+  }
+  // Julebanen: omrisset av et juletre. Hjørnene er for høyre halvdel, og speiles.
+  function juletre() {
+    const H = [[37, -276, 24], [37, -206, 26], [238, -206, 26], [80, -62, 24], [208, -62, 24], [54, 78, 22], [166, 78, 22]];
+    return rund([...H, [0, 268, 32], ...H.map(([x, y, r]) => [-x, y, r]).reverse()], 1.15, L => L[33] + 14);
+  }
+  // Santas Workshop: en julestjerne med fem tagger. Krappe spisser, slake innersvinger.
+  function stjerne() {
+    const V = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + Math.PI / 5 + i * Math.PI / 5, r = i % 2 ? 128 : 262; V.push([Math.cos(a) * r, -Math.sin(a) * r, i % 2 ? 46 : 21]); }
+    return rund(V.reverse(), 1, L => L[8] + (L[17] - L[8]) * .45);
+  }
+  // Isgrotta: en myk, buktende sløyfe uten rette strekker.
+  function grotte() {
+    const ut = []; for (let i = 0; i < 400; i++) { const a = i / 400 * Math.PI * 2, r = 172 + 50 * Math.sin(2 * a + .6) + 40 * Math.sin(3 * a + 2.1) + 26 * Math.sin(5 * a + .3) + 11 * Math.sin(8 * a + 1); ut.push([Math.sin(a) * r, Math.cos(a) * r * .88]); }
+    return jevn(ut, () => 30, 1);
+  }
+  // Isplassen: en rolig slynge som går tvers over en stor, åpen isflate.
+  const PLASS = { x: 0, z: 0, r: 78 };
+  function plass() {
+    const ut = []; for (let i = 0; i < 400; i++) { const a = i / 400 * Math.PI * 2, r = 118 + 26 * Math.sin(2 * a) + 30 * Math.sin(3 * a + .5); ut.push([Math.sin(a) * r, Math.cos(a) * r * 1.05]); }
+    const Q = jevn(ut, () => 0, 1), [x0, z0] = Q[0]; return Q.map(([x, z]) => [x - x0, z - z0]); // start midt på isflata
   }
   function bygg(punkter) {
   const P = punkter.map(p => ({ x: p[0], z: p[1] }));
@@ -77,7 +99,9 @@ const Bane = (() => {
   }
   return { P, N, LENGDE, finn, punkt, LYSGLIMT };
   }
-  const alle = {}, B = { HALV, id: '', velg(id) { alle[id] ||= bygg(id === 'jul' ? juletre() : BANE_PUNKTER); Object.assign(B, alle[id], { id }); } };
+  // tema styrer utseendet. aapen = det finnes is utenfor selve slynga, og snøen kan kjøres i.
+  const DEF = { is: { p: () => BANE_PUNKTER, tema: 'is' }, jul: { p: juletre, tema: 'jul' }, verksted: { p: stjerne, tema: 'bord' }, grotte: { p: grotte, tema: 'grotte' }, plass: { p: plass, tema: 'is', aapen: PLASS } };
+  const alle = {}, B = { HALV, id: '', DEF, form: id => alle[id] ||= bygg(DEF[id].p()), velg(id) { const d = DEF[id]; alle[id] ||= bygg(d.p()); Object.assign(B, alle[id], { id, tema: d.tema, inne: d.tema === 'grotte' || d.tema === 'bord', aapen: d.aapen || null }); } };
   B.velg('is'); return B;
 })();
 if (typeof module !== 'undefined') module.exports = Bane;
