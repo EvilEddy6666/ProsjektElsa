@@ -1,6 +1,7 @@
 // Snøsprut, sladdemerker og snøvær. Faste buffere, ingen nye objekter mens man kjører.
 const Effekter = (() => {
-  function lag(scene, kval) {
+  function lag(kval, stjerne) {
+    const scene = new THREE.Group();
     // --- partikler ---
     const N = [700, 1500, 2400][kval], pos = new Float32Array(N * 3), dat = new Float32Array(N * 3), v = new Float32Array(N * 3), liv = new Float32Array(N), max = new Float32Array(N), st = new Float32Array(N), al = new Float32Array(N); let h = 0;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('dat', new THREE.BufferAttribute(dat, 3));
@@ -25,8 +26,26 @@ const Effekter = (() => {
     const F = [250, 600, 900][kval], fp = new Float32Array(F * 3); for (let i = 0; i < F * 3; i++) fp[i] = Math.random() * 40; const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); const fu = { kam: { value: new THREE.Vector3() }, tid: { value: 0 }, hoy: u.hoy, sol: u.sol };
     const fm = new THREE.Points(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: fu, vertexShader: 'uniform vec3 kam; uniform float tid,hoy; varying float a; void main(){ vec3 p=position+vec3(sin(tid*.6+position.y)*.7+tid*.8,-tid*1.1,cos(tid*.5+position.x)*.6); p=mod(p-kam,40.)-20.+kam; vec4 q=modelViewMatrix*vec4(p,1.); a=smoothstep(20.,12.,length(p-kam))*smoothstep(.5,2.5,-q.z); gl_PointSize=max(.045*hoy*projectionMatrix[1][1]*.5/max(-q.z,.3),1.2); gl_Position=projectionMatrix*q; }', fragmentShader: 'varying float a; uniform vec3 sol; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(mix(vec3(1.),sol,.3),a*.75*smoothstep(1.,.3,r)); }' })); fm.frustumCulled = false; fm.renderOrder = 6; scene.add(fm);
     const R = Math.random;
+    // --- Lysglimt-smell: et blaff, en ring på isen og stjerner som spruter ut. Følger bilens fart, så man rekker å se det. ---
+    const rg = new THREE.RingGeometry(.92, 1, 56).rotateX(-Math.PI / 2), SM = [8, 14, 20][kval];
+    const smell = [0, 1, 2].map(() => {
+      const g = new THREE.Group(), mat = f => new THREE.SpriteMaterial({ map: stjerne, color: f, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+      const blaff = new THREE.Sprite(mat(0xffffff)), ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xf9a800, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })), sm = [mat(0xffffff), mat(0xf9a800)];
+      const biter = Array.from({ length: SM }, (_, i) => { const s = new THREE.Sprite(sm[i % 2]); s.userData.v = new THREE.Vector3(); g.add(s); return s; });
+      g.add(blaff, ring); ring.position.y = .06; g.visible = false; g.traverse(o => { o.renderOrder = 7; }); scene.add(g); return { g, blaff, ring, sm, biter, t: 9, vx: 0, vz: 0 };
+    }); let smN = 0;
+    function smellSteg(dt) {
+      for (const s of smell) {
+        if (!s.g.visible) continue; s.t += dt; const k = s.t / .95; if (k >= 1) { s.g.visible = false; continue; }
+        s.g.position.x += s.vx * dt; s.g.position.z += s.vz * dt; const ut = 1 - (1 - k) ** 3;
+        s.blaff.scale.setScalar(1.5 + ut * 5.5); s.blaff.material.opacity = Math.max(0, 1 - k * 2.2); s.blaff.material.rotation = k * 1.2; s.blaff.position.y = 1.2 + ut * 2.2;
+        s.ring.scale.setScalar(.6 + ut * 5.2); s.ring.material.opacity = (1 - k) ** 1.5 * .9; for (const m of s.sm) { m.opacity = Math.min(1, (1 - k) * 2); m.rotation = k * 4; }
+        for (const b of s.biter) { const v = b.userData.v; v.y -= 7 * dt; b.position.addScaledVector(v, dt); if (b.position.y < .15) { b.position.y = .15; v.y *= -.4; } b.scale.setScalar(b.userData.st * (1 - k * .6)); }
+      }
+    }
     return {
-      u,
+      u, g: scene,
+      stjerne(t) { for (const s of smell) for (const m of [s.blaff.material, ...s.sm]) { m.map = t; m.color.set(Bane.id === 'jul' ? 0xffffff : m === s.sm[1] ? 0xf9a800 : 0xffffff); m.blending = Bane.id === 'jul' && m !== s.blaff.material ? THREE.NormalBlending : THREE.AdditiveBlending; } },
       lys(navn, take, tett) { const n = navn === 'natt'; u.sol.value.set(n ? 0xc4d6ff : 0xffe6cf).multiplyScalar(n ? .55 : 1); u.skygge.value.set(n ? 0x4a608f : 0xa9bfe2); u.tak.value.set(take); u.tett.value = tett; },
       // b er bilens tilstand (kjøring eller reprise)
       bil(b, dt) {
@@ -50,13 +69,17 @@ const Effekter = (() => {
           sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = true;
         });
       },
-      glimt(x, z, vx, vz) { for (let k = 0; k < 26; k++) { const a = R() * 6.3; skyt(x, 1.1, z, vx * .7 + Math.cos(a) * 4 * R(), 1 + R() * 4, vz * .7 + Math.sin(a) * 4 * R(), .06 + R() * .12, .5 + R() * .6, 1, 1); } },
+      glimt(x, z, vx, vz) {
+        const q = smell[smN++ % smell.length]; q.t = 0; q.g.visible = true; q.g.position.set(x, 0, z); q.vx = vx * .8; q.vz = vz * .8; q.blaff.position.y = 1.2;
+        for (const b of q.biter) { const a = R() * 6.3, f = 2.5 + R() * 4; b.position.set(0, 1.1, 0); b.userData.v.set(Math.cos(a) * f, 2 + R() * 4, Math.sin(a) * f); b.userData.st = .35 + R() * .5; }
+        for (let k = 0; k < 26; k++) { const a = R() * 6.3; skyt(x, 1.1, z, vx * .7 + Math.cos(a) * 4 * R(), 1 + R() * 4, vz * .7 + Math.sin(a) * 4 * R(), .06 + R() * .12, .5 + R() * .6, 1, 1); } },
       oppdater(dt, t, kam, hoy) {
+        smellSteg(dt);
         u.hoy.value = hoy; fu.kam.value.copy(kam.position); fu.tid.value = t;
         for (let i = 0; i < N; i++) { if (liv[i] <= 0) { if (dat[i * 3 + 1]) dat[i * 3 + 1] = 0; continue; } liv[i] -= dt; const j = i * 3, k = dat[j + 2] > .5, dr = Math.exp(-dt * (k ? .7 : 2.3)); v[j] *= dr; v[j + 2] *= dr; v[j + 1] = v[j + 1] * dr - (k ? 9.8 : .7) * dt; pos[j] += v[j] * dt; pos[j + 1] += v[j + 1] * dt; pos[j + 2] += v[j + 2] * dt; if (pos[j + 1] < .04) { pos[j + 1] = .04; v[j + 1] *= -.2; } const q = Math.max(0, liv[i] / max[i]); dat[j] = st[i] * (k ? 1 : 1 + (1 - q) * 2.6); dat[j + 1] = al[i] * (k ? Math.min(1, q * 3) : q * q * Math.min(1, (1 - q) * 9 + .2)); }
         g.attributes.position.needsUpdate = g.attributes.dat.needsUpdate = true;
       },
-      nullstill() { sa.fill(0); sg.attributes.a.needsUpdate = true; liv.fill(0); sist.fill(null); }
+      nullstill() { sa.fill(0); sg.attributes.a.needsUpdate = true; liv.fill(0); sist.fill(null); for (const s of smell) s.g.visible = false; }
     };
   }
   return { lag };

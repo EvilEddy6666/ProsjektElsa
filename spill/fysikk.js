@@ -3,12 +3,12 @@
 const Fysikk = (() => {
   const T = {
     a: 1.42, b: 1.55,      // tyngdepunkt til for- og bakaksel, m
-    muF: 9.6, muR: 8.4,    // sidegrep foran og bak, m/s2
+    muF: 10.1, muR: 8.4,    // sidegrep foran og bak, m/s2
     B: 7.5, C: 1.5,        // dekk-kurve
     motor: 7.6, vmax: 38,  // aksel m/s2, toppfart m/s
     brems: 8.5, luft: .0011, rull: .16,
     treg: 1.75,            // treghet om loddaksen / masse
-    styr: .46, hjelp: .86, // rattutslag, og hvor mye forhjulene følger fartsretningen
+    styr: .48, hjelp: .86, // rattutslag, og hvor mye forhjulene følger fartsretningen
     demp: .75
   };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

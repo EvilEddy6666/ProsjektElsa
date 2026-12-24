@@ -117,8 +117,19 @@ const Bil = (() => {
     // mørk kontakt mot isen, så bilen ikke svever når den står i skyggen
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; { const q = cv.getContext('2d'), r = q.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(12,24,48,.75)'); r.addColorStop(.55, 'rgba(12,24,48,.5)'); r.addColorStop(1, 'rgba(12,24,48,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); }
     const kont = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); kont.rotation.x = -Math.PI / 2; kont.position.set(0, .02, -.1); kont.renderOrder = 2; g.add(kont);
-    // lyskjegler til natt
-    const lys = new THREE.SpotLight(0xffe9c4, 0, 75, .55, 1, 1.1); lys.position.set(0, .75, 2.1); lys.target.position.set(0, .1, 16); g.add(lys, lys.target);
+    // Én lyskjegle fra hver frontlykt til natt. De spriker litt, så man ser to felt på isen.
+    const kjegler = [1, -1].map(s => { const l = new THREE.SpotLight(0xffe9c4, 0, 75, .3, .75, 1.1); l.position.set(s * .62, .63, 2.3); l.target.position.set(s * 2.1, -.1, 16); g.add(l, l.target); return l; });
+    // Lyset treffer isen nesten flatt og blir svakt, så hver lykt får også et felt som lysner isen under seg (bilde x (1 + felt)).
+    const fc = document.createElement('canvas'); fc.width = 96; fc.height = 192; { const q = fc.getContext('2d'), im = q.createImageData(96, 192); for (let y = 0; y < 192; y++) for (let x = 0; x < 96; x++) { const d = (1 - (y + .5) / 192) * 55, w = .3 + d * .08, a = ((x + .5) / 96 - .5) * 14 / w, k = Math.exp(-a * a * 1.3) * Math.min(1, .25 + d / 12) * Math.min(1, d) * (1 - d / 55), o = (y * 96 + x) * 4; im.data[o] = 255 * k; im.data[o + 1] = 232 * k; im.data[o + 2] = 178 * k; im.data[o + 3] = 255; } q.putImageData(im, 0, 0); }
+    const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(.6, .6, .6), map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+    const hc = document.createElement('canvas'); hc.width = hc.height = 64; { const q = hc.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,240,205,.95)'); r.addColorStop(.25, 'rgba(255,225,170,.4)'); r.addColorStop(1, 'rgba(255,215,150,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); }
+    const hm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+    const natt = new THREE.Group(); g.add(natt);
+    for (const s of [1, -1]) {
+      const arm = new THREE.Group(), f = new THREE.Mesh(new THREE.PlaneGeometry(14, 55).rotateX(-Math.PI / 2).rotateY(Math.PI), fm); arm.position.set(s * .62, .03, 2.35); arm.rotation.y = s * .115; f.position.z = 27.5; f.renderOrder = 3; arm.add(f); natt.add(arm);
+      const h = new THREE.Sprite(hm); h.position.set(s * .62, .63, 2.5); h.scale.setScalar(1); h.renderOrder = 6; natt.add(h);
+    }
+    const lys = { kjegler, sett(v) { natt.visible = v > 0; kjegler.forEach(l => { l.intensity = v; }); } };
     let rx = 0, rz = 0, vrx = 0, vrz = 0;
     return {
       g, kasse, hjul, u, lys,

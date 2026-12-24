@@ -238,6 +238,28 @@ function makeMusic(ctx) {
   return buffers;
 }
 
+// Musikk til Julebanen: «Jingle Bells» (J. L. Pierpont, 1857, falt i det fri), eget arrangement i samme synth.
+// 16 takter i C, 120 bpm. Lag 1 klokker og bjeller, 2 flate, 3 bass, 4 trommer.
+function makeChristmas(ctx) {
+  const rate = Math.min(ctx.sampleRate, 24000), beat = 60 / BPM, length = Math.round(64 * beat * rate), tau = 2 * Math.PI, hz = n => 440 * 2 ** ((n - 69) / 12);
+  const buffers = [0, 1, 2, 3].map(() => ctx.createBuffer(1, length, rate)), [bell, pad, bass, drums] = buffers.map(b => b.getChannelData(0));
+  function add(out, at, dur, f, level, wave, env) { const first = Math.round(at * beat * rate), n = Math.round(dur * rate); for (let i = 0; i < n; i++) { const t = i / rate; out[(first + i) % length] += level * env(t) * Math.min(1, (n - i) / (rate * 0.01)) * wave(tau * f * t, t); } }
+  const E = 76, F = 77, G = 79, D = 74, C = 72;
+  const forste = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, .5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, .5], [F, 1], [E, 1], [E, 1], [E, .5], [E, .5]];
+  const tone = [...forste, [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [G, 2], ...forste, [G, 1], [G, 1], [F, 1], [D, 1], [C, 4]];
+  let at = 0; for (const [n, l] of tone) { for (const [o, s] of [[0, 0.34], [12, 0.1]]) add(bell, at, 1.1, hz(n + o), s, (p, t) => Math.sin(p) + 0.45 * Math.exp(-5 * t) * Math.sin(2.76 * p) + 0.22 * Math.exp(-11 * t) * Math.sin(5.4 * p), t => Math.min(1, t / 0.002) * Math.exp(-4.2 * t)); at += l; }
+  const CH = { C: [36, 60, 64, 67], F: [41, 60, 65, 69], G: [43, 59, 62, 67], D: [38, 57, 62, 66] };
+  'CCCCFCDGCCCCFCGC'.split('').forEach((k, bar) => {
+    const c = CH[k], a = bar * 4;
+    for (const n of c.slice(1)) for (const d of [-0.1, 0.1]) add(pad, a, 4 * beat + 0.3, hz(n) + d * 4, 0.1, p => Math.sin(p) + 0.3 * Math.sin(2 * p) + 0.1 * Math.sin(3 * p), t => Math.min(1, t / 0.12) * Math.min(1, (4 * beat + 0.3 - t) / 0.3));
+    for (let i = 0; i < 4; i++) add(bass, a + i, 0.34, hz(c[0] + (i % 2 ? 7 : 0)), 0.5, (p, t) => Math.sin(p) + 0.5 * Math.exp(-9 * t) * Math.sin(2 * p) + 0.25 * Math.exp(-14 * t) * Math.sin(3 * p), t => Math.min(1, t / 0.004) * Math.exp(-4.5 * t));
+    for (let i = 0; i < 4; i++) { add(drums, a + i, 0.24, 1, 0.7, (p, t) => Math.sin(tau * (46 * t + 3.2 * (1 - Math.exp(-34 * t)))), t => Math.min(1, t / 0.002) * Math.exp(-13 * t)); if (i % 2) add(drums, a + i, 0.16, 1, 0.2, () => 2 * Math.random() - 1, t => Math.exp(-26 * t)); }
+    // dombjeller på åttedelene
+    for (let i = 0; i < 8; i++) for (const f of [3120, 4170, 5230, 6480]) add(bell, a + i / 2, 0.16, f * (1 + (i % 2) * 0.01), i % 2 ? 0.022 : 0.042, (p, t) => Math.sin(p) * (0.6 + 0.4 * Math.sin(tau * 38 * t)), t => Math.min(1, t / 0.003) * Math.exp(-21 * t));
+  });
+  return buffers;
+}
+
 function createGraph(ctx, rpm, throttle, slip, speed) {
   const sources = [];
   const nodes = [];
@@ -472,5 +494,6 @@ window.createElsaAudio = function (ctx, options = {}) {
 
   return { start, stop, update, setMuted, setVolume, event, setMusic, setIntensity, dispose };
 };
+window.createElsaAudio.musikk = { is: makeMusic, jul: makeChristmas };
 window.createElsaAudio.rpmRange = Object.freeze([IDLE_RPM, MAX_RPM]);
 })();

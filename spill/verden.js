@@ -15,9 +15,11 @@ const Verden = (() => {
 
   // avstand til banen på grovt rutenett
   const GR = 6, GN = 200, felt = new Float32Array(GN * GN);
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = (i - GN / 2) * GR, z = (j - GN / 2) * GR; let b = 1e9; for (const p of Bane.P) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < b) b = d; } felt[j * GN + i] = Math.sqrt(b); }
+  const regnFelt = () => { for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = (i - GN / 2) * GR, z = (j - GN / 2) * GR; let b = 1e9; for (const p of Bane.P) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < b) b = d; } felt[j * GN + i] = Math.sqrt(b); } };
   const avst = (x, z) => { const u = Math.min(GN - 1.01, Math.max(0, x / GR + GN / 2)), v = Math.min(GN - 1.01, Math.max(0, z / GR + GN / 2)), i = u | 0, j = v | 0, f = u - i, g = v - j; return (felt[j * GN + i] * (1 - f) + felt[j * GN + i + 1] * f) * (1 - g) + (felt[(j + 1) * GN + i] * (1 - f) + felt[(j + 1) * GN + i + 1] * f) * g; };
-  const skog = (x, z) => { const i = Math.floor(x / SKOG_RUTE + 50), j = Math.floor(z / SKOG_RUTE + 50); if (i < 0 || j < 0 || i > 99 || j > 99) return true; return SKOGKART[j][i] === '#'; };
+  // inne i juletreet er det åpent, så man ser det store treet
+  const inni = (x, z) => { let k = false; for (let i = 0, j = Bane.N - 1; i < Bane.N; j = i++) { const a = Bane.P[i], b = Bane.P[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) k = !k; } return k; };
+  const skog = (x, z) => { if (Bane.id === 'jul') return Math.hypot(x, z) > 335 || (avst(x, z) > 22 && stoy(x * .021 + 5, z * .021) > .4 && !inni(x, z)); const i = Math.floor(x / SKOG_RUTE + 50), j = Math.floor(z / SKOG_RUTE + 50); if (i < 0 || j < 0 || i > 99 || j > 99) return true; return SKOGKART[j][i] === '#'; };
   function hoyde(x, z) {
     const d = avst(x, z), r = Math.hypot(x, z), t = Math.min(1, Math.max(0, (d - 15) / 30));
     let h = -.12 + t * (.25 + stoy(x * .03, z * .03) * 1.5 + stoy(x * .11 + 9, z * .11) * .35);
@@ -77,6 +79,7 @@ const Verden = (() => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
   }
   function stjerneTekstur() {
+    if (Bane.id === 'jul') return tekstur(lerret(256, 256, Jul.stang));
     return tekstur(lerret(256, 256, (g, w) => {
       const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,214,120,.95)'); r.addColorStop(.25, 'rgba(249,168,0,.45)'); r.addColorStop(1, 'rgba(249,168,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w);
       g.translate(128, 128); g.strokeStyle = '#fff'; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -62); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(-17, -56); g.lineTo(0, -38); g.lineTo(17, -56); g.moveTo(-11, -34); g.lineTo(0, -23); g.lineTo(11, -34); g.stroke(); }
@@ -85,6 +88,7 @@ const Verden = (() => {
   const bilde = src => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
   function lag(scene, renderer, kval) {
+    const jul = Bane.id === 'jul'; fro = 26028; regnFelt();
     const himmel = lagHimmel(scene);
     const sol = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
     sol.castShadow = true; sol.shadow.mapSize.setScalar(kval > 1 ? 2048 : 1024); const k = sol.shadow.camera; k.left = k.bottom = -48; k.right = k.top = 48; k.near = 1; k.far = 260; sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; scene.add(sol, sol.target, hemi);
@@ -105,10 +109,10 @@ const Verden = (() => {
     const plant = (x, z, h) => { const key = Math.floor(x / 90) + ',' + Math.floor(z / 90); if (!ruter.has(key)) ruter.set(key, []); ruter.get(key).push([x, z, h]); };
     for (let z = -520; z < 520; z += tetthet) for (let x = -520; x < 520; x += tetthet) { const u = x + (rnd() - .5) * tetthet * 1.3, v = z + (rnd() - .5) * tetthet * 1.3, r = Math.hypot(u, v), d = avst(u, v); if (r > 520 || d < 17 || !skog(u, v)) continue; if (d > 95 && rnd() < .45) continue; if (r > 400 && rnd() < .3) continue; plant(u, v, 7 + rnd() * 9 + (rnd() < .12 ? 5 : 0)); }
     // små klynger inne på sletta: gir fartsfølelse
-    for (let i = 0; i < 150; i++) { const x = (rnd() - .5) * 640, z = (rnd() - .5) * 560, d = avst(x, z); if (skog(x, z) || d < 21 || Math.hypot(x - Bane.P[0].x, z - Bane.P[0].z) < 60) continue; const q = 2 + rnd() * 5 | 0; for (let j = 0; j < q; j++) { const u = x + (rnd() - .5) * 13, v = z + (rnd() - .5) * 13; if (avst(u, v) > 17.5) plant(u, v, 3.5 + rnd() * 8); } }
+    for (let i = 0; i < 150; i++) { const x = (rnd() - .5) * 640, z = (rnd() - .5) * 560, d = avst(x, z); if (skog(x, z) || d < 21 || (jul && Math.hypot(x, z - 30) < 48) || Math.hypot(x - Bane.P[0].x, z - Bane.P[0].z) < 60) continue; const q = 2 + rnd() * 5 | 0; for (let j = 0; j < q; j++) { const u = x + (rnd() - .5) * 13, v = z + (rnd() - .5) * 13; if (avst(u, v) > 17.5) plant(u, v, 3.5 + rnd() * 8); } }
     const mx = new THREE.Matrix4(), qt = new THREE.Quaternion(), ey = new THREE.Euler(), sk = new THREE.Vector3(), po = new THREE.Vector3(); let antall = 0;
     for (const [key, l] of ruter) {
-      const [cx, cz] = key.split(',').map(v => (+v + .5) * 90), fj = avst(cx, cz) > 85, m = new THREE.InstancedMesh(fj ? fjern : naer, tm, l.length); antall += l.length;
+      const [cx, cz] = key.split(',').map(v => (+v + .5) * 90), fj = avst(cx, cz) > (jul ? 42 : 85), m = new THREE.InstancedMesh(fj ? fjern : naer, tm, l.length); antall += l.length;
       l.forEach(([x, z, h], i) => { ey.set((rnd() - .5) * .05, rnd() * 6.3, (rnd() - .5) * .05); m.setMatrixAt(i, mx.compose(po.set(x, hoyde(x, z) - h * .09, z), qt.setFromEuler(ey), sk.set(h * (.9 + rnd() * .3), h, h * (.9 + rnd() * .3)))); });
       m.computeBoundingSphere(); m.castShadow = !fj; scene.add(m);
     }
@@ -128,7 +132,7 @@ const Verden = (() => {
     // reklameskilt for prosjektet selv
     const skilt = (img, bg, w, h, f) => { const c = lerret(1024, Math.round(1024 * h / w), g => { g.fillStyle = bg; g.fillRect(0, 0, 1024, 1024); }), t = tekstur(c), i = new Image(); i.onload = () => { const g = c.getContext('2d'), b = Math.min(1024 * f / i.width, c.height * .8 / i.height); g.drawImage(i, 512 - i.width * b / 2, c.height / 2 - i.height * b / 2, i.width * b, i.height * b); t.needsUpdate = true; }; i.src = img; t.anisotropy = 4; return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .32, roughness: .55 }); };
     const mL = skilt(GRAFIKK.logo, '#844C82', 7, 2, .8), mG = skilt(GRAFIKK.lysglimt, '#3B83BD', 7, 2, .8);
-    for (const [s, d, m] of [[95, 1, mL], [180, -1, mG], [470, 1, mG], [900, -1, mL], [1290, 1, mG], [1700, -1, mL], [2120, 1, mL], [2480, -1, mG]]) { const p = Bane.punkt(s, d * (Bane.HALV + 5.2)), t = tavle(7, 2, m, .9), c = Bane.punkt(s - 34, 0); t.position.set(p.x, 0, p.z); t.lookAt(c.x, 0, c.z); scene.add(t); }
+    for (const [s, d, m] of [[95, 1, mL], [180, -1, mG], [470, 1, mG], [900, -1, mL], [1290, 1, mG], [1700, -1, mL], [2120, 1, mL], [2480, -1, mG]]) { if (s > Bane.LENGDE - 60) continue; const p = Bane.punkt(s, d * (Bane.HALV + 5.2)), t = tavle(7, 2, m, .9), c = Bane.punkt(s - 34, 0); t.position.set(p.x, 0, p.z); t.lookAt(c.x, 0, c.z); scene.add(t); }
 
     // startportal
     const portal = new THREE.Group(), P0 = Bane.punkt(12), blaa = new THREE.MeshStandardMaterial({ color: 0x3b83bd, roughness: .5 }), lil = new THREE.MeshStandardMaterial({ color: 0x844c82, emissive: 0x844c82, emissiveIntensity: .28, roughness: .5 }), B = Bane.HALV + 1.6;
@@ -148,8 +152,8 @@ const Verden = (() => {
     const baal = new THREE.Mesh(new THREE.ConeGeometry(.35, 1, 7), new THREE.MeshBasicMaterial({ color: 0xffa02e })); baal.position.set(3.5, .95, 1); dep.add(baal); const pan = new THREE.Mesh(new THREE.CylinderGeometry(.6, .35, .35, 12), new THREE.MeshStandardMaterial({ color: 0x1b1b1e })); pan.position.set(3.5, .5, 1); dep.add(pan);
     const glo = new THREE.PointLight(0xff9a3c, 14, 22, 1.6); glo.position.set(3.5, 1.7, 1); dep.add(glo);
     const jakker = [0x844c82, 0x3b83bd, 0xf9a800, 0xc8452f, 0x2c5f57, 0xf0f2f4], folk = [];
-    const kr = new THREE.CapsuleGeometry(.24, .62, 3, 9), ho = new THREE.SphereGeometry(.155, 12, 9), lu = new THREE.SphereGeometry(.17, 12, 6, 0, 6.3, 0, 1.6), du = new THREE.SphereGeometry(.07, 8, 6), arm = new THREE.CapsuleGeometry(.07, .42, 2, 6); arm.translate(0, .24, 0); const hud = new THREE.MeshStandardMaterial({ color: 0xe8b796, roughness: .8 }), bukse = new THREE.MeshStandardMaterial({ color: 0x232733, roughness: .9 });
-    for (let i = 0; i < (kval ? 16 : 9); i++) { const f = new THREE.Group(), jm = new THREE.MeshStandardMaterial({ color: jakker[i % 6], roughness: .8 }), lm = new THREE.MeshStandardMaterial({ color: jakker[(i * 5 + 2) % 6], roughness: .9 }); const del = (g, m, y, x = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, 0); q.castShadow = true; f.add(q); return q; }; del(new THREE.CapsuleGeometry(.17, .5, 3, 8), bukse, .42); del(kr, jm, 1.05); del(ho, hud, 1.63); del(lu, lm, 1.66); del(du, hvit, 1.86); const a = del(arm, jm, 1.3, .24), b = del(arm, jm, 1.3, -.24); f.position.set(-9 + i * 1.25 + rnd() * .5, .2, 5.2 + rnd() * 2.6 - (i % 3) * .5); const st = .78 + rnd() * .28; f.scale.setScalar(st); dep.add(f); folk.push({ f, a, b, t: rnd() * 6 }); }
+    const kr = new THREE.CapsuleGeometry(.24, .62, 3, 9), ho = new THREE.SphereGeometry(.155, 12, 9), lu = new THREE.SphereGeometry(.17, 12, 6, 0, 6.3, 0, 1.6), du = new THREE.SphereGeometry(.07, 8, 6), nl = new THREE.ConeGeometry(.18, .6, 10), arm = new THREE.CapsuleGeometry(.07, .42, 2, 6); arm.translate(0, .24, 0); const hud = new THREE.MeshStandardMaterial({ color: 0xe8b796, roughness: .8 }), bukse = new THREE.MeshStandardMaterial({ color: 0x232733, roughness: .9 });
+    for (let i = 0; i < (kval ? 16 : 9); i++) { const f = new THREE.Group(), jm = new THREE.MeshStandardMaterial({ color: jakker[i % 6], roughness: .8 }), lm = new THREE.MeshStandardMaterial({ color: jul ? 0xc8242f : jakker[(i * 5 + 2) % 6], roughness: .9 }); const del = (g, m, y, x = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, 0); q.castShadow = true; f.add(q); return q; }; del(new THREE.CapsuleGeometry(.17, .5, 3, 8), bukse, .42); del(kr, jm, 1.05); del(ho, hud, 1.63); if (jul) { del(nl, lm, 1.98); del(du, hvit, 2.28); } else { del(lu, lm, 1.66); del(du, hvit, 1.86); } const a = del(arm, jm, 1.3, .24), b = del(arm, jm, 1.3, -.24); f.position.set(-9 + i * 1.25 + rnd() * .5, .2, 5.2 + rnd() * 2.6 - (i % 3) * .5); const st = .78 + rnd() * .28; f.scale.setScalar(st); dep.add(f); folk.push({ f, a, b, t: rnd() * 6 }); }
     scene.add(dep);
 
     // et ekorn som følger med fra et pilskilt
@@ -161,6 +165,8 @@ const Verden = (() => {
     // Lysglimt
     const sT = stjerneTekstur(), lys = Bane.LYSGLIMT.map((l, i) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sT, transparent: true, depthWrite: false, fog: false })); m.position.set(l.x, 1.15, l.z); m.scale.setScalar(2.3); scene.add(m); return { ...l, m, tatt: false, i }; });
 
+    const pynt = jul ? Jul.pynt({ scene, kval, hoyde, rnd, granGeo, svinger }) : null;
+
     const pm = new THREE.PMREMGenerator(renderer);
     function settLys(navn) {
       const L = LYS[navn], el = L.hoyde; sol.color.set(L.sol); sol.intensity = L.solS; hemi.color.set(L.him); hemi.groundColor.set(L.bak); hemi.intensity = L.himS;
@@ -169,16 +175,19 @@ const Verden = (() => {
       scene.fog.color.set(L.take); scene.fog.density = L.tett; for (const m of [snoGrunn, snoKant]) m.color.set(L.sno); glo.intensity = navn === 'natt' ? 45 : 14; ref.material.emissiveIntensity = navn === 'natt' ? 1.1 : .35;
       scene.userData.fjell.forEach((m, i) => m.material.color.set(navn === 'natt' ? (i ? 0x3a4f7a : 0x22304f) : (i ? 0xffffff : 0xdfe3f0)));
       const s2 = new THREE.Scene(), h2 = himmel.m.clone(); s2.add(h2); const b = new THREE.Mesh(new THREE.CircleGeometry(1400, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(L.take).multiplyScalar(.8) })); b.rotation.x = -Math.PI / 2; b.position.y = -20; s2.add(b);
-      if (scene.environment) scene.environment.dispose(); scene.environment = pm.fromScene(s2, .02, 1, 3000).texture; scene.environmentIntensity = navn === 'natt' ? .8 : .55; api.lys = navn;
+      if (scene.environment) scene.environment.dispose(); scene.environment = pm.fromScene(s2, .02, 1, 3000).texture; scene.environmentIntensity = navn === 'natt' ? .8 : .55; api.lys = navn; pynt?.natt(navn === 'natt');
     }
     const api = {
-      sol, himmel, lampe, lysglimt: lys, antall, hoyde, avst, settLys, folk, lys: '',
-      oppdater(t, dt, fokus, kam, jubel) {
+      sol, himmel, lampe, lysglimt: lys, stjerne: sT, antall, hoyde, avst, settLys, folk, lys: '',
+      oppdater(t, dt, fokus, kam, jubel, hoy) {
+        pynt?.oppdater(t, dt, hoy);
         himmel.m.position.copy(kam.position); himmel.u.tid.value = t; scene.userData.fjell.forEach(m => { m.position.x = kam.position.x * .6; m.position.z = kam.position.z * .6; });
         const d = sol.userData.dir, st = 96 / sol.shadow.mapSize.x; const fx = Math.round(fokus.x / st) * st, fz = Math.round(fokus.z / st) * st; sol.target.position.set(fx, 0, fz); sol.position.set(fx + d.x * 120, d.y * 120, fz + d.z * 120);
         lys.forEach((l, i) => { if (l.tatt) { if (l.m.visible) { l.m.scale.addScalar(dt * 14); l.m.material.opacity -= dt * 3.2; if (l.m.material.opacity <= 0) l.m.visible = false; } } else { l.m.position.y = 1.15 + Math.sin(t * 2.2 + i) * .13; l.m.material.rotation = Math.sin(t * .9 + i) * .3; } });
         folk.forEach(q => { const j = jubel ? 1 : .25; q.a.rotation.z = -(.5 + 2.1 * j + Math.sin(t * 9 + q.t) * .35 * j); q.b.rotation.z = -q.a.rotation.z; q.f.position.y = .2 + Math.max(0, Math.sin(t * 7 + q.t)) * .16 * j; }); baal.scale.set(1 + Math.sin(t * 17) * .12, 1 + Math.sin(t * 13 + 1) * .2, 1);
       },
+      // frigjør skjermminnet når man bytter bane. Bilen og effektene er flyttet ut først.
+      fjern() { const sett = new Set(); scene.traverse(o => { if (o.geometry) sett.add(o.geometry); for (const m of [].concat(o.material || [])) { sett.add(m); for (const k in m) if (m[k]?.isTexture) sett.add(m[k]); } if (o.isInstancedMesh) o.dispose(); }); sett.forEach(q => q.dispose()); scene.environment?.dispose(); sol.shadow.map?.dispose(); pm.dispose(); },
       nullstill() { lys.forEach(l => { l.tatt = false; l.m.visible = true; l.m.material.opacity = 1; l.m.scale.setScalar(2.3); }); }
     };
     return api;

@@ -1,7 +1,28 @@
-// Banen: senterlinje, bredde, nærmeste punkt og Lysglimt-plassering. Ingen three.js her.
+// Banene: senterlinje, bredde, nærmeste punkt og Lysglimt-plassering. Ingen three.js her.
+// Bane.velg('is' | 'jul') bytter bane. Resten av spillet leser alltid fra Bane.
 const Bane = (() => {
-  const P = BANE_PUNKTER.map(p => ({ x: p[0], z: p[1] }));
-  const N = P.length, HALV = 8.5; // halv isbredde i meter
+  const HALV = 8.5; // halv isbredde i meter
+  // Julebanen: omrisset av et juletre. Hjørnene er [x, opp, radius] for høyre halvdel, og speiles.
+  function juletre() {
+    const H = [[37, -276, 24], [37, -206, 26], [238, -206, 26], [80, -62, 24], [208, -62, 24], [54, 78, 22], [166, 78, 22]];
+    const V = [...H, [0, 268, 32], ...H.map(([x, y, r]) => [-x, y, r]).reverse()], n = V.length, ut = [], legg = (x, y) => ut.push([x * 1.15, -y * 1.15]);
+    V.forEach(([x, y, r], i) => {
+      const a = V[(i + n - 1) % n], b = V[(i + 1) % n], la = Math.hypot(a[0] - x, a[1] - y), lb = Math.hypot(b[0] - x, b[1] - y), ux = (a[0] - x) / la, uy = (a[1] - y) / la, vx = (b[0] - x) / lb, vy = (b[1] - y) / lb;
+      const halv = Math.acos(ux * vx + uy * vy) / 2, t = r / Math.tan(halv), m = Math.hypot(ux + vx, uy + vy), cx = x + (ux + vx) / m * r / Math.sin(halv), cy = y + (uy + vy) / m * r / Math.sin(halv);
+      const a0 = Math.atan2(y + uy * t - cy, x + ux * t - cx), a1 = Math.atan2(y + vy * t - cy, x + vx * t - cx), d = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+      for (let j = 0; j <= 16; j++) legg(cx + Math.cos(a0 + d * j / 16) * r, cy + Math.sin(a0 + d * j / 16) * r);
+    });
+    // jevne steg på ca. 8 m, start på den nederste langsida
+    const L = [0]; ut.forEach((p, i) => { const q = ut[(i + 1) % ut.length]; L.push(L[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
+    const tot = L[ut.length], N = Math.round(tot / 8), st = L[33] + 14, P = [];
+    for (let k = 0; k < N; k++) { const s = (st + k / N * tot) % tot; let i = 0; while (L[i + 1] < s) i++; const p = ut[i], q = ut[(i + 1) % ut.length], f = (s - L[i]) / (L[i + 1] - L[i] || 1); P.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); }
+    // myk overgang inn og ut av svingene
+    let Q = P; for (let o = 0; o < 3; o++) Q = Q.map((p, i) => { const a = Q[(i + N - 1) % N], b = Q[(i + 1) % N]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; });
+    return Q;
+  }
+  function bygg(punkter) {
+  const P = punkter.map(p => ({ x: p[0], z: p[1] }));
+  const N = P.length;
   let s = 0;
   P.forEach((p, i) => {
     const f = P[(i - 1 + N) % N], n = P[(i + 1) % N];
@@ -54,6 +75,9 @@ const Bane = (() => {
       sist = P[i].s;
     }
   }
-  return { P, N, HALV, LENGDE, finn, punkt, LYSGLIMT };
+  return { P, N, LENGDE, finn, punkt, LYSGLIMT };
+  }
+  const alle = {}, B = { HALV, id: '', velg(id) { alle[id] ||= bygg(id === 'jul' ? juletre() : BANE_PUNKTER); Object.assign(B, alle[id], { id }); } };
+  B.velg('is'); return B;
 })();
 if (typeof module !== 'undefined') module.exports = Bane;
